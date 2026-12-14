@@ -1,0 +1,21 @@
+{
+  "name": "saved-videos",
+  "version": "1.0.0",
+  "description": "Clear a backlog of saved TikToks, Instagram posts and YouTube videos: collect the links, turn each video into a short review card (subtitles, local whisper or still frames, then one lean claude -p call), file the keepers by topic in Markdown notes and export a digest as HTML, Word or PDF.",
+  "author": {
+    "name": "jlu1023"
+  },
+  "homepage": "https://github.com/jlu1023/saved-videos",
+  "repository": "https://github.com/jlu1023/saved-videos",
+  "license": "MIT",
+  "keywords": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "obsidian",
+    "whisper",
+    "yt-dlp",
+    "summaries",
+    "review"
+  ]
+}

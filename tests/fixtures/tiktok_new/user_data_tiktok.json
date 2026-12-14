@@ -1,0 +1,20 @@
+{
+  "Your Activity": {
+    "Favorite Videos": {
+      "FavoriteVideoList": [
+        {"date": "2025-11-02 21:15:00", "link": "https://www.tiktokv.com/share/video/7400000000000000001/"}
+      ]
+    },
+    "Like List": {
+      "ItemFavoriteList": [
+        {"date": "2025-10-01 07:30:00", "link": "https://www.tiktokv.com/share/video/7400000000000000002/"},
+        {"date": "2025-10-01 07:31:00", "link": "https://www.tiktok.com/@chef.anna/video/7400000000000000003"}
+      ]
+    },
+    "Share History": {
+      "ShareHistoryList": [
+        {"Date": "2025-09-01 00:00:00", "SharedContent": "video", "Link": "https://www.tiktokv.com/share/video/7400000000000000008/", "Method": "chat_head"}
+      ]
+    }
+  }
+}

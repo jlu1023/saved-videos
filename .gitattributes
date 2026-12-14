@@ -1,0 +1,4 @@
+# Binary files are stored byte for byte (no line-ending conversion).
+*.png binary
+*.pdf binary
+*.docx binary

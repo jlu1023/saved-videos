@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved videos: sample</title>
+<style>
+:root {
+  --ink: #1c1b19; --muted: #6b6760; --rule: #e4e0d8; --paper: #ffffff; --desk: #f4f1ea;
+  --accent: #a3401c; --tiktok: #111111; --instagram: #b1306b; --youtube: #c4302b;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--desk); color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic",
+    "Noto Sans CJK SC", "Noto Sans CJK JP", sans-serif;
+}
+main { max-width: 46rem; margin: 2.5rem auto; padding: 3rem 3.25rem 3.5rem; background: var(--paper);
+  border: 1px solid var(--rule); border-radius: 6px; }
+header { border-bottom: 2px solid var(--ink); padding-bottom: 1.25rem; margin-bottom: 0.5rem; }
+.kicker { margin: 0 0 .35rem; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; }
+h1 { margin: 0; font-size: 2rem; line-height: 1.2; letter-spacing: -0.01em; }
+.meta { margin: .5rem 0 0; color: var(--muted); font-size: .9rem; }
+nav ol { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
+nav li { font-size: .82rem; }
+nav a { color: var(--ink); text-decoration: none; border: 1px solid var(--rule); border-radius: 99px;
+  padding: .1rem .6rem; display: inline-block; }
+nav a span { color: var(--muted); margin-left: .25rem; }
+section { margin-top: 2.25rem; }
+h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  margin: 0 0 .25rem; padding-bottom: .4rem; border-bottom: 1px solid var(--rule); }
+h2 .count { font-weight: 400; margin-left: .35rem; }
+article { padding: 1.1rem 0 1.2rem; border-bottom: 1px solid var(--rule); }
+article:last-child { border-bottom: 0; }
+h3 { margin: 0; font-size: 1.15rem; line-height: 1.35; }
+.byline { margin: .2rem 0 0; font-size: .85rem; color: var(--muted); }
+.platform { font-weight: 600; }
+.platform.tiktok { color: var(--tiktok); }
+.platform.instagram { color: var(--instagram); }
+.platform.youtube { color: var(--youtube); }
+.link { margin: .15rem 0 .6rem; font-size: .8rem; }
+.link a { color: var(--accent); text-decoration: none; word-break: break-all; }
+.link a:hover { text-decoration: underline; }
+.summary { margin: 0; }
+.details { margin: .55rem 0 0; padding-left: 1.15rem; }
+.details li { margin: .15rem 0; }
+.details li::marker { color: var(--accent); }
+footer { margin-top: 2rem; color: var(--muted); font-size: .75rem; }
+@media (max-width: 40rem) {
+  main { margin: 0; padding: 1.75rem 1.25rem; border: 0; border-radius: 0; }
+}
+@page { size: A4; margin: 16mm 15mm 18mm; }
+@media print {
+  body { background: #fff; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { max-width: none; margin: 0; padding: 0; border: 0; }
+  nav a { border-color: #ccc; }
+  section { margin-top: 1.4rem; }
+  h2 { break-after: avoid; page-break-after: avoid; }
+  article { break-inside: avoid; page-break-inside: avoid; }
+  .link a { color: var(--ink); }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Saved videos digest</p>
+<h1>Saved videos: sample</h1>
+<p class="meta">4 cards in 4 topics · exported 14 Dec 2026</p>
+<nav><ol>
+<li><a href="#t-cooking">Cooking<span>1</span></a></li>
+<li><a href="#t-entertainment">Entertainment<span>1</span></a></li>
+<li><a href="#t-machine-learning">Machine Learning<span>1</span></a></li>
+<li><a href="#t-storytelling">Storytelling<span>1</span></a></li>
+</ol></nav>
+</header>
+<section id="t-cooking">
+<h2>Cooking<span class="count">1</span></h2>
+<article>
+<h3>Gordon Ramsay&#x27;s perfect scrambled eggs</h3>
+<p class="byline"><span class="platform youtube">YouTube</span> · MasterChef On FOX</p>
+<p class="link"><a href="https://www.youtube.com/watch?v=eLkgILAkqVI">youtube.com/watch?v=eLkgILAkqVI</a></p>
+<p class="summary">Gordon Ramsay shows how to make creamy scrambled eggs by moving the pan on and off a high heat while stirring, so they do not overcook. He seasons only at the end, adds crème fraîche and finishes with chopped chives, serving them with toast, grilled tomato and mushroom.</p>
+<ul class="details">
+<li>Start with cold eggs, straight into the pan</li>
+<li>Add three small knobs of butter</li>
+<li>Put the pan on high heat and stir gently, cleaning the bottom of the pan with each stir</li>
+<li>After about 30 seconds take it off the heat, then keep going on and off for about 3 minutes</li>
+<li>Do not season early: the eggs would turn grey</li>
+<li>Season lightly right at the very end</li>
+<li>Add a teaspoon of crème fraîche for creaminess and to stop further cooking</li>
+<li>Finish with a little chopped chives</li>
+<li>Serve with toast, grilled tomato and mushroom</li>
+<li>Watery eggs are a sign of overcooking</li>
+</ul>
+</article>
+</section>
+<section id="t-entertainment">
+<h2>Entertainment<span class="count">1</span></h2>
+<article>
+<h3>Me at the zoo: a quick word on elephant trunks</h3>
+<p class="byline"><span class="platform youtube">YouTube</span> · jawed</p>
+<p class="link"><a href="https://www.youtube.com/watch?v=jNQXAC9IVRw">youtube.com/watch?v=jNQXAC9IVRw</a></p>
+<p class="summary">The speaker stands in front of the elephants at a zoo and remarks that they have really long trunks, which they find cool. The description also links two items on microplastics and nanoplastics in human health, which the transcript does not discuss.</p>
+<ul class="details">
+<li>Linked in description: &quot;Microplastics are accumulating in human brains at an alarming rate&quot; - https://www.youtube.com/watch?v=0PT5c1z3LL8</li>
+<li>Linked in description: &quot;Nanoplastics and Human Health&quot; with Matthew J Campen, PhD, MSPH - https://www.youtube.com/watch?v=RRBN_4L09Mg</li>
+</ul>
+</article>
+</section>
+<section id="t-machine-learning">
+<h2>Machine Learning<span class="count">1</span></h2>
+<article>
+<h3>What a neural network is (3Blue1Brown, chapter 1)</h3>
+<p class="byline"><span class="platform youtube">YouTube</span> · 3Blue1Brown</p>
+<p class="link"><a href="https://www.youtube.com/watch?v=aircAruvnKk">youtube.com/watch?v=aircAruvnKk</a></p>
+<p class="summary">3Blue1Brown explains the structure of a plain neural network using handwritten digit recognition on 28x28 pixel images. It covers neurons, layers, weights, biases, the sigmoid function and matrix notation, leaving training to the next video. It closes with a short chat on why ReLU has largely replaced sigmoid.</p>
+<ul class="details">
+<li>A neuron holds a number from 0 to 1 (its activation); 28x28 pixels give 784 input neurons.</li>
+<li>Example network: 784 inputs, two hidden layers of 16 neurons (an arbitrary choice), 10 outputs for digits.</li>
+<li>Hoped-for layering: pixels to edges, edges to parts such as loops and lines, parts to digits.</li>
+<li>Each neuron takes a weighted sum of the previous layer&#x27;s activations; weights set which pattern it detects.</li>
+<li>A bias sets how high that sum must be before the neuron is meaningfully active.</li>
+<li>The sigmoid (logistic) function squashes the result into the range 0 to 1.</li>
+<li>About 13,000 weights and biases in total; learning means finding settings that solve the task.</li>
+<li>Compact form: sigmoid of (weight matrix x activation vector + bias vector), fast with optimised libraries.</li>
+<li>ReLU, max(0, a), is much easier to train than sigmoid in very deep networks (Lisha Li).</li>
+<li>Resources: Michael Nielsen&#x27;s free book (github.com/mnielsen/neural-networks-and-deep-learning), colah.github.io, distill.pub.</li>
+</ul>
+</article>
+</section>
+<section id="t-storytelling">
+<h2>Storytelling<span class="count">1</span></h2>
+<article>
+<h3>The Egg: Kurzgesagt animates Andy Weir&#x27;s short story</h3>
+<p class="byline"><span class="platform youtube">YouTube</span> · Kurzgesagt – In a Nutshell</p>
+<p class="link"><a href="https://www.youtube.com/watch?v=h6fcK_fRYaI">youtube.com/watch?v=h6fcK_fRYaI</a></p>
+<p class="summary">A man killed in a car crash meets God, who says he will be reincarnated next as a Chinese peasant girl in 540 A.D. God reveals that he is every human who has ever lived or will live, and that the universe is an egg where he matures until he is ready to be born as a god.</p>
+<ul class="details">
+<li>Story by Andy Weir, animated by Kurzgesagt</li>
+<li>Original story: http://www.galactanet.com/oneoff/theegg_mod.html</li>
+<li>Author&#x27;s website: http://www.andyweirauthor.com/</li>
+</ul>
+</article>
+</section>
+<footer>Summaries were written by Claude from each video's caption and transcript; check details against the video before relying on them.</footer>
+</main>
+</body>
+</html>

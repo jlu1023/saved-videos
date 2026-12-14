@@ -1,0 +1,25 @@
+# saved-videos settings. Copy this file to config.toml (which git ignores) and edit it.
+# Every key is optional: a missing key keeps the default shown here.
+# Command-line flags win over this file; this file wins over the defaults.
+# Relative paths are read from this file's folder. On Windows, write paths in single
+# quotes ('C:\Users\you\Notes') or with forward slashes ("C:/Users/you/Notes").
+
+# Where the notes go. Point it at a folder inside your Obsidian vault, or anywhere else.
+output_dir = "./output"
+
+# Folders inside output_dir:
+inbox_dir = "inbox"                  # one review note per batch: <inbox_dir>/<batch>.md
+topics_dir = "topics"                # filed cards: <topics_dir>/<Topic>/<topic_note_name>
+topic_note_name = "Saved videos.md"
+archive_dir = "archive"              # reviewed batch notes move here
+
+# faster-whisper model: a name such as "small" (downloaded on first use, about 460 MB)
+# or the path of a model folder already on disk.
+whisper_model = "small"
+
+# Model for `claude -p` (sonnet, opus, haiku or a full model id).
+claude_model = "sonnet"
+
+# Topics Claude may choose from, besides the subfolders already in topics_dir.
+extra_topics = []
+# extra_topics = ["Cooking", "Travel", "Fitness"]

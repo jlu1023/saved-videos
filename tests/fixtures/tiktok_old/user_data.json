@@ -1,0 +1,27 @@
+{
+  "Activity": {
+    "Favorite Videos": {
+      "FavoriteVideoList": [
+        {"Date": "2023-03-04 10:11:12", "Link": "https://www.tiktokv.com/share/video/7200000000000000001/"},
+        {"Date": "2023-03-05 09:00:00", "Link": "https://www.tiktokv.com/share/video/7200000000000000002/"}
+      ]
+    },
+    "Like List": {
+      "ItemFavoriteList": [
+        {"Date": "2023-02-01 08:00:00", "Link": "https://www.tiktokv.com/share/video/7200000000000000003/"},
+        {"Date": "2023-02-02 08:00:00", "Link": "https://www.tiktokv.com/share/video/7200000000000000001/"}
+      ]
+    },
+    "Favorite Sounds": {
+      "FavoriteSoundList": [
+        {"Date": "2023-01-01 00:00:00", "Link": "https://www.tiktok.com/music/original-sound-6900000000000000000"}
+      ]
+    },
+    "Video Browsing History": {
+      "VideoList": [
+        {"Date": "2023-01-02 00:00:00", "VideoLink": "https://www.tiktokv.com/share/video/7200000000000000009/"}
+      ]
+    }
+  },
+  "Profile": {"Profile Information": {"ProfileMap": {"userName": "someone"}}}
+}

@@ -1,0 +1,15 @@
+# Personal settings and private notes: never published
+config.toml
+private/
+
+# Queue, logs, downloaded media and cookies
+data/
+cookies.txt
+
+# Default output folder for notes and exports
+output/
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

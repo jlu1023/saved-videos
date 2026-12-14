@@ -1,0 +1,14 @@
+{
+  "name": "saved-videos",
+  "description": "Turn saved TikToks, Instagram posts and YouTube videos into short review cards with Claude Code, file the keepers by topic and export a digest.",
+  "owner": {
+    "name": "jlu1023"
+  },
+  "plugins": [
+    {
+      "name": "saved-videos",
+      "source": "./",
+      "description": "Collect, transcribe and summarise saved TikToks, Instagram posts and YouTube videos into review cards; file the keepers by topic; export a digest as HTML, Word or PDF."
+    }
+  ]
+}
