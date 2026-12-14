@@ -371,7 +371,7 @@ def build_parser() -> argparse.ArgumentParser:
     which.add_argument("--all", action="store_true", help="export every batch")
     e.add_argument("--format", choices=export.FORMATS, default="html", help="default html")
     e.add_argument("--kept-only", action="store_true", help="only cards ticked keep")
-    e.add_argument("--out", help="file or folder to write (default: <output_dir>/exports/)")
+    e.add_argument("--out", help="file or folder to write (default: export_dir, normally <output_dir>/exports/)")
     e.set_defaults(func=cmd_export)
     return p
 

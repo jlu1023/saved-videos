@@ -55,6 +55,17 @@ def test_every_key_and_nested_folders(tmp_path):
     assert cfg.extra_topics == ("Cooking", "Travel")
 
 
+def test_exports_default_under_output_and_can_live_elsewhere(tmp_path):
+    cfg = config.load(output_dir=tmp_path / "notes", config_file=None)
+    assert cfg.exports == tmp_path / "notes" / "exports"
+    elsewhere = tmp_path / "somewhere else"
+    conf = write(tmp_path / "c.toml", f'export_dir = "{elsewhere.as_posix()}"\n')
+    cfg = config.load(output_dir=tmp_path / "notes", config_file=conf)
+    assert cfg.exports == elsewhere  # an absolute export_dir keeps exports out of the notes
+    from saved_videos import export
+    assert export.default_path(cfg, "b", "pdf", False) == elsewhere / "b.pdf"
+
+
 def test_flags_win_over_the_file(tmp_path):
     f = write(tmp_path / "config.toml", 'output_dir = "from-file"\nclaude_model = "opus"\n')
     cfg = config.load(output_dir=tmp_path / "from-flag", data=tmp_path / "d", model="haiku", config_file=f)

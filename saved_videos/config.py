@@ -32,6 +32,7 @@ DEFAULTS = {
     "topics_dir": "topics",
     "topic_note_name": "Saved videos.md",
     "archive_dir": "archive",
+    "export_dir": "exports",
     "whisper_model": DEFAULT_WHISPER_MODEL,
     "claude_model": DEFAULT_MODEL,
     "extra_topics": [],
@@ -51,6 +52,7 @@ class Config:
     topics_dir: Path = Path(DEFAULTS["topics_dir"])
     topic_note_name: str = DEFAULTS["topic_note_name"]
     archive_dir: Path = Path(DEFAULTS["archive_dir"])
+    export_dir: Path = Path(DEFAULTS["export_dir"])  # relative to output_dir, or absolute
     whisper_model: str = DEFAULT_WHISPER_MODEL  # a folder path, or a model name faster-whisper downloads
     model: str = DEFAULT_MODEL
     extra_topics: tuple[str, ...] = ()
@@ -85,6 +87,10 @@ class Config:
     @property
     def archive(self) -> Path:
         return self.output_dir / self.archive_dir
+
+    @property
+    def exports(self) -> Path:
+        return self.output_dir / self.export_dir
 
     def batch_note(self, batch: str) -> Path:
         return self.inbox / f"{batch}.md"
@@ -168,6 +174,7 @@ def load(output_dir: str | os.PathLike | None = None, data: str | os.PathLike | 
         topics_dir=Path(settings["topics_dir"]),
         topic_note_name=settings["topic_note_name"],
         archive_dir=Path(settings["archive_dir"]),
+        export_dir=Path(settings["export_dir"]).expanduser(),
         whisper_model=whisper,
         model=model or settings["claude_model"],
         extra_topics=tuple(t.strip() for t in settings["extra_topics"] if t.strip()),

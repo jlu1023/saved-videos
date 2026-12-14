@@ -403,7 +403,7 @@ def write_pdf(path: Path, html_text: str, browser: str | None = None, run=subpro
 
 def default_path(cfg: config.Config, batch: str | None, fmt: str, kept_only: bool) -> Path:
     name = (batch or "all-batches") + ("-kept" if kept_only else "")
-    return cfg.output_dir / "exports" / f"{name}.{fmt}"
+    return cfg.exports / f"{name}.{fmt}"
 
 
 def export(conn, cfg: config.Config, batch: str | None, fmt: str = "html", kept_only: bool = False,

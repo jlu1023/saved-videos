@@ -13,3 +13,6 @@ output/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Digests, if export_dir points here
+exports/

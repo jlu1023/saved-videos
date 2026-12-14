@@ -12,6 +12,7 @@ inbox_dir = "inbox"                  # one review note per batch: <inbox_dir>/<b
 topics_dir = "topics"                # filed cards: <topics_dir>/<Topic>/<topic_note_name>
 topic_note_name = "Saved videos.md"
 archive_dir = "archive"              # reviewed batch notes move here
+export_dir = "exports"               # Word, PDF and HTML digests; an absolute path keeps them out of your notes
 
 # faster-whisper model: a name such as "small" (downloaded on first use, about 460 MB)
 # or the path of a model folder already on disk.
