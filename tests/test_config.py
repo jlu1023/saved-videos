@@ -66,6 +66,47 @@ def test_exports_default_under_output_and_can_live_elsewhere(tmp_path):
     assert export.default_path(cfg, "b", "pdf", False) == elsewhere / "b.pdf"
 
 
+def test_absolute_review_folders_stay_outside_the_notes(tmp_path):
+    # Unreviewed cards kept out of the notes folder: absolute inbox_dir and archive_dir are used
+    # as they are, while topics_dir stays inside output_dir.
+    import json
+
+    from saved_videos import filing, ids, store
+
+    notes, review = tmp_path / "notes", tmp_path / "review queue"
+    conf = write(tmp_path / "cfg" / "config.toml", "\n".join([
+        f"output_dir = '{notes}'",
+        f"inbox_dir = '{review / 'inbox'}'",
+        f"archive_dir = '{review / 'archive'}'",
+        'topics_dir = "topics"',
+    ]))
+    cfg = config.load(data=tmp_path / "data", config_file=conf)
+    assert cfg.batch_note("b1") == review / "inbox" / "b1.md"
+    assert cfg.archive_note("b1") == review / "archive" / "b1.md"
+    assert cfg.topic_note("Chess") == notes / "topics" / "Chess" / "Saved videos.md"
+
+    # End to end: the note is written, reviewed and filed without touching the notes folder,
+    # apart from the topic note.
+    conn = store.connect(cfg.db_path)
+    try:
+        ref = ids.normalise("https://www.tiktok.com/@a/video/1")
+        store.add(conn, ref, batch="b1")
+        store.transition(conn, ref.key, "fetched")
+        store.transition(conn, ref.key, "extracted", transcript="t", transcript_source="whisper")
+        c = {"title": "Opening trap", "topic": "Chess", "summary": "S.", "details": [], "keep": True,
+             "reason": "r", "language": "English"}
+        store.transition(conn, ref.key, "carded", card_json=json.dumps(c), keep=1, topic="Chess")
+        assert render.write_batch_note(conn, cfg, "b1") == review / "inbox" / "b1.md"
+        assert not notes.exists()
+        rep = filing.file_batch(conn, cfg, "b1")
+    finally:
+        conn.close()
+    assert rep.archived == review / "archive" / "b1.md" and rep.archived.exists()
+    assert not (review / "inbox" / "b1.md").exists()
+    assert sorted(p.relative_to(notes).as_posix() for p in notes.rglob("*") if p.is_file()) == \
+        ["topics/Chess/Saved videos.md"]
+
+
 def test_flags_win_over_the_file(tmp_path):
     f = write(tmp_path / "config.toml", 'output_dir = "from-file"\nclaude_model = "opus"\n')
     cfg = config.load(output_dir=tmp_path / "from-flag", data=tmp_path / "d", model="haiku", config_file=f)

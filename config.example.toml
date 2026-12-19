@@ -7,7 +7,8 @@
 # Where the notes go. Point it at a folder inside your Obsidian vault, or anywhere else.
 output_dir = "./output"
 
-# Folders inside output_dir:
+# Folders inside output_dir. An absolute inbox_dir and archive_dir are used as they are: to keep
+# unreviewed cards out of your notes, point them at a folder outside output_dir.
 inbox_dir = "inbox"                  # one review note per batch: <inbox_dir>/<batch>.md
 topics_dir = "topics"                # filed cards: <topics_dir>/<Topic>/<topic_note_name>
 topic_note_name = "Saved videos.md"

@@ -118,6 +118,10 @@ python3 -m venv .venv
   | `claude_model` | `sonnet` | model for the cards |
   | `extra_topics` | `[]` | topics to offer besides the folders already in `topics_dir` |
 
+  To keep unreviewed cards out of your notes, point `inbox_dir` and `archive_dir` at a folder
+  outside `output_dir`: an absolute path is used as it is, while `topics_dir` stays inside
+  `output_dir`.
+
   Command-line flags win over `config.toml`, which wins over the defaults: `--config FILE`,
   `--output-dir DIR` and `--data DIR` go before the command, `--model M` after `run`.
   `status` prints which settings file is in use.
