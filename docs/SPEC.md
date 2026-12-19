@@ -46,7 +46,7 @@ own Claude Code login.
 ```
 saved_videos/      cli.py config.py store.py ids.py importers.py takeout.py fetch.py youtube.py
                    extract.py card.py render.py filing.py export.py
-harvest/harvest.js browser snippet: auto-scroll a collection page, collect video links
+harvest/harvest.js browser snippet: auto-scroll a collection page, collect post links
 skills/saved/      Claude Code skill (/saved); .claude-plugin/ holds the plugin manifests
 scripts/           check_public.py: leak check before publishing
 tests/             pytest, fixtures/

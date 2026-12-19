@@ -43,8 +43,8 @@ Batch names: short kebab-case names from the source, for example `tiktok-recipes
 
 1. Load the Chrome tools in one ToolSearch call (`tabs_context_mcp`, `tabs_create_mcp`, `navigate`, `javascript_tool`, `computer`). Call `tabs_context_mcp` and work in a NEW tab.
 2. Open the page the user names: a TikTok collection or Favourites page, the Instagram Saved page or a saved collection, or a YouTube playlist (Watch Later is `youtube.com/playlist?list=WL`, Liked videos is `youtube.com/playlist?list=LL`). If the page shows a login wall, stop and ask the user to log in in that browser.
-3. Read `TOOL/harvest/harvest.js` and run its contents with `javascript_tool`. It scrolls by itself. Poll `window.__svStatus()` until it reports that scrolling has finished.
-4. Read the links with `window.__svChunk(0)`, `window.__svChunk(1)` and so on (about 1000 characters each; `get_page_text` can hang on long pages, so do not use it). Write them all to `TOOL/data/links-<batch>.txt` with the Write tool.
+3. Read `TOOL/harvest/harvest.js` and run its contents with `javascript_tool`. It scrolls by itself, waits at the bottom for more posts, then makes a slow final pass from the top (a few hundred posts take a minute or two). Poll `window.__svStatus()` until it starts with `done:`; while it says `final pass`, keep waiting.
+4. Read the links with `window.__svChunk(0)`, `window.__svChunk(1)` and so on (each under 950 characters, so nothing is cut; `get_page_text` can hang on long pages, so do not use it). Write them all to `TOOL/data/links-<batch>.txt` with the Write tool.
 5. `SV add --batch <batch> --file data/links-<batch>.txt --source chrome`, then tell the user how many were queued and how many were already known.
 
 ## Rules

@@ -171,9 +171,13 @@ the folders already in `topics_dir` plus `extra_topics`; otherwise Claude picks 
 Instagram Saved page or a saved collection, or a YouTube playlist page (Watch Later is
 `youtube.com/playlist?list=WL`, Liked videos is `youtube.com/playlist?list=LL`) in your own
 logged-in browser, then run `harvest/harvest.js` in the page (the browser console, or Claude in
-Chrome's JavaScript tool). It scrolls to the end by itself; check progress with
-`window.__svStatus()`, then read the links with `window.__svChunk(0)`, `window.__svChunk(1)` and
-so on (about 1000 characters each). Save them into one text file and run
+Chrome's JavaScript tool). It scrolls to the end by itself, waiting about 3 seconds at the bottom
+for more posts to load, then makes one slow pass from the top to the bottom, because Instagram's
+grid unloads rows it has scrolled past. On TikTok it reads only the collection or profile grid
+(the notifications panel in the header holds video links too) and collects photo posts as well
+as videos. Check progress with `window.__svStatus()`, then read the links with
+`window.__svChunk(0)`, `window.__svChunk(1)` and so on (each under 950 characters, so a browser
+tool that cuts text at 1000 characters gets all of it). Save them into one text file and run
 `add --batch NAME --file links.txt --source chrome`.
 
 **A public or unlisted YouTube playlist** needs no browser:
@@ -243,9 +247,12 @@ matches what you ticked. By default it is written to `<output_dir>/exports/<batc
 - The Google Takeout importer has not yet seen a real export. Its layout comes from Google's
   Data Portability schema reference and reports from people importing these files into
   Invidious and FreeTube, and it is tested on hand-made fixtures in both layouts.
-- `harvest/harvest.js` has only run in a test harness: node against a fake, virtualised
-  scrolling grid. Page layouts on TikTok, Instagram and YouTube change, so it may need
-  adjusting on the live sites.
+- `harvest/harvest.js` was first run on live TikTok, Instagram and YouTube pages in December
+  2026. The problems found there (stopping before the bottom of an Instagram grid, rows skipped
+  where Instagram unloads them, TikTok notification links, chunks cut at 1000 characters, photo
+  posts not collected) are fixed and covered by the node harness against fake grids, but the
+  fixed version has not been rerun on the live sites yet. Page layouts change, so it may need
+  adjusting again.
 - The TikTok and Instagram export importers are tested on hand-made fixtures that follow the
   documented key names (older and newer TikTok keys, Instagram saved, liked and collections).
 - The live smoke tests recorded in `docs/SPEC.md` covered public TikToks and YouTube. Instagram
