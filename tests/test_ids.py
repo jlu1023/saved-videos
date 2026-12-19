@@ -71,6 +71,35 @@ def test_normalise_known_forms(url, key, canonical):
     assert ref.resolved is True
 
 
+@pytest.mark.parametrize(
+    "url, canonical",
+    [
+        ("https://www.tiktok.com/@chef.anna/photo/7312345678901234567",
+         "https://www.tiktok.com/@chef.anna/photo/7312345678901234567"),
+        ("https://www.tiktok.com/@chef.anna/photo/7312345678901234567?is_from_webapp=1&lang=en",
+         "https://www.tiktok.com/@chef.anna/photo/7312345678901234567"),
+        ("tiktok.com/@chef.anna/photo/7312345678901234567/",
+         "https://www.tiktok.com/@chef.anna/photo/7312345678901234567"),
+        ("https://m.tiktok.com/@/photo/7312345678901234567", "https://www.tiktok.com/@_/photo/7312345678901234567"),
+    ],
+)
+def test_tiktok_photo_posts_share_the_video_key_space(url, canonical):
+    # Photo posts and videos have ids from the same series: one key space, the /photo/ URL kept.
+    ref = ids.normalise(url)
+    assert ref.key == "tiktok:7312345678901234567"
+    assert ref.platform == "tiktok"
+    assert ref.url == canonical
+    assert ids.normalise(canonical.replace("/photo/", "/video/")).key == ref.key
+
+
+def test_photo_links_in_a_harvest_file():
+    text = ("# chunk 1 of 1, 3 links\nhttps://www.tiktok.com/@a/photo/111\n"
+            "https://www.tiktok.com/@a/video/222\nhttps://www.tiktok.com/@b/photo/333\n")
+    refs = ids.find_refs(text)
+    assert [r.key for r in refs] == ["tiktok:111", "tiktok:222", "tiktok:333"]
+    assert refs[0].url == "https://www.tiktok.com/@a/photo/111"
+
+
 def test_platform_is_set():
     assert ids.normalise("https://www.tiktok.com/@a/video/123").platform == "tiktok"
     assert ids.normalise("https://www.instagram.com/p/ABC/").platform == "instagram"

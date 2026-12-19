@@ -119,15 +119,18 @@ def test_instagram_uploader_prefers_handle(tmp_path):
 
 
 def test_audio_only_result_is_image_post(tmp_path):
+    # yt-dlp's view of a photo post: sound and no video. fetch() then reads the post itself
+    # (test_tiktok.py); here, what yt-dlp alone reports, with what it read for that next step.
     class AudioOnly(FakeYDL):
         def extract_info(self, url, download=True):
             info = super().extract_info(url, download)
             info["vcodec"] = "none"
             return info
 
-    with pytest.raises(fetch.FetchError) as e:
-        fetch.fetch("https://www.tiktok.com/@a/video/1", tmp_path, "tiktok", ydl_cls=AudioOnly)
+    with pytest.raises(fetch.NoVideo) as e:
+        fetch.fetch_ytdlp("https://www.tiktok.com/@a/video/1", tmp_path, "tiktok", ydl_cls=AudioOnly)
     assert e.value.kind == "image post"
+    assert e.value.info["id"] == "7312345678901234567" and e.value.info["uploader"] == "chef.anna"
 
 
 def test_instagram_passes_existing_cookie_path(tmp_path):

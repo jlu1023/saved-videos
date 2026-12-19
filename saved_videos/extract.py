@@ -1,8 +1,9 @@
 """Turn downloaded media into text: subtitles, else local whisper, else still frames.
 
-TikTok and Instagram arrive as a small video. YouTube arrives as subtitles alone, or as audio
-alone when there are none; a Short that needs frames fetches its video copy on demand
-(the `fetch_video` callable from youtube.py).
+TikTok and Instagram videos arrive as a small video. YouTube arrives as subtitles alone, or as
+audio alone when there are none; a Short that needs frames fetches its video copy on demand
+(the `fetch_video` callable from youtube.py). Photo posts (TikTok slideshows, Instagram photos
+and carousels) arrive as images, which go to Claude as they are: source `images`.
 
 faster-whisper is fed a 16 kHz mono float32 numpy array decoded by ffmpeg, never a file
 path (the PyAV build on this machine rejects `metadata_errors` when given a path).
@@ -17,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+
+from . import images as photo_images
 
 MIN_WORDS = 15
 N_FRAMES = 5
@@ -34,7 +37,7 @@ _WORD = re.compile(r"[぀-ヿ㐀-鿿豈-﫿가-힯]|[^\s぀-ヿ㐀-鿿豈-﫿가
 @dataclass
 class ExtractResult:
     transcript: str
-    source: str  # subtitles, whisper, frames, caption-only
+    source: str  # subtitles, whisper, frames, images, caption-only
     frames: list[Path] = field(default_factory=list)
 
 
@@ -156,18 +159,36 @@ def find_audio(media_dir: Path) -> Path | None:
     return None
 
 
+def find_frames(media_dir: Path) -> list[Path]:
+    return sorted((Path(media_dir) / "frames").glob("frame_*.jpg"))
+
+
 def has_media(media_dir: Path) -> bool:
-    """Anything the extract step can work from: a video, an audio file or subtitles."""
-    return any(find(media_dir) is not None for find in (find_video, find_audio, find_subtitles))
+    """Anything the extract step can work from: a video, an audio file, subtitles or images."""
+    return (any(find(media_dir) is not None for find in (find_video, find_audio, find_subtitles))
+            or bool(photo_images.find(media_dir)))
+
+
+def card_images(media_dir: Path, source: str | None) -> list[Path]:
+    """The pictures Claude reads for a card: video frames, or a photo post's images."""
+    if source == "frames":
+        return find_frames(media_dir)
+    if source == "images":
+        return photo_images.find(media_dir)
+    return []
 
 
 def extract(media_dir: Path, duration: float | None, model_path: Path | None = None,
             transcribe=None, frames=None, fetch_video=None) -> ExtractResult:
     """Subtitles, else whisper; if that gives under MIN_WORDS words, add frames for Claude.
-    With no video on disk, `fetch_video()` (YouTube Shorts only) may supply one for frames."""
+    With no video on disk, `fetch_video()` (YouTube Shorts only) may supply one for frames.
+    A photo post (images and no video) has no speech: its images go to Claude as they are."""
     video, audio, subs = find_video(media_dir), find_audio(media_dir), find_subtitles(media_dir)
     if video is None and audio is None and subs is None:
-        raise FileNotFoundError(f"no downloaded video, audio or subtitles in {media_dir}")
+        pictures = photo_images.find(media_dir)
+        if pictures:
+            return ExtractResult("", "images", pictures)
+        raise FileNotFoundError(f"no downloaded video, audio, subtitles or images in {media_dir}")
     transcribe = transcribe or (lambda m: whisper_text(decode_audio(m, WHISPER_MAX_S), model_path))
     frames = frames or extract_frames
 

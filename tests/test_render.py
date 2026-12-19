@@ -141,3 +141,11 @@ def test_cut_transcript_is_shown_on_the_card():
 def test_youtube_without_channel():
     assert render.source_line(youtube_row(uploader=None)).startswith(
         "[YouTube video](https://www.youtube.com/watch?v=aircAruvnKk)")
+
+
+def test_photo_post_card_says_from_images():
+    row = youtube_row()
+    row.update(platform="tiktok", uploader="chef.anna", transcript_source="images",
+               url="https://www.tiktok.com/@chef.anna/photo/7312345678901234567")
+    assert render.source_line(row) == ("[@chef.anna on TikTok](https://www.tiktok.com/@chef.anna/photo/7312345678901234567)"
+                                       " · saved 1 Dec 2026 · from images")

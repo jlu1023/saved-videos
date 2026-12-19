@@ -87,6 +87,26 @@ def test_frames_allow_only_read_in_that_folder(run, tmp_path):
     assert all(str(f) in call["prompt"] for f in frames)
 
 
+def test_photo_post_prompt_lists_every_image_and_has_no_transcript(run, tmp_path):
+    idir = tmp_path / "images"
+    idir.mkdir()
+    pics = []
+    for i in range(1, 13):
+        f = idir / f"image_{i:02d}.jpg"
+        f.write_bytes(b"jpg")
+        pics.append(f)
+    row = dict(ROW, transcript="", transcript_source="images", caption="Five noodle bowls",
+               url="https://www.tiktok.com/@chef.anna/photo/7312345678901234567")
+    _, call = run("valid", frames=pics, row=row)
+    argv, p = call["argv"], call["prompt"]
+    assert argv[argv.index("--tools") + 1] == "Read"
+    assert Path(argv[argv.index("--add-dir") + 1]) == idir
+    assert "photo post with no speech: 12 images" in p
+    assert all(str(f) in p for f in pics)  # every slide, in one call
+    assert "Transcript" not in p and "still frames" not in p
+    assert "Five noodle bowls" in p
+
+
 def test_fenced_result_text_is_parsed(run):
     res, _ = run("fenced")
     assert res.card["title"] == "Crispy chilli oil noodles"

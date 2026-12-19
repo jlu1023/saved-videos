@@ -45,7 +45,7 @@ own Claude Code login.
 
 ```
 saved_videos/      cli.py config.py store.py ids.py importers.py takeout.py fetch.py youtube.py
-                   extract.py card.py render.py filing.py export.py
+                   tiktok.py guest.py images.py extract.py card.py render.py filing.py export.py
 harvest/harvest.js browser snippet: auto-scroll a collection page, collect post links
 skills/saved/      Claude Code skill (/saved); .claude-plugin/ holds the plugin manifests
 scripts/           check_public.py: leak check before publishing
@@ -89,9 +89,11 @@ wrong types are errors with a readable message. Tests never read a real `config.
 
 ## Units
 
-- **ids**: normalise any TikTok / Instagram URL form (`tiktok.com/@u/video/ID`, `tiktokv.com/share/video/ID`,
-  `vm.tiktok.com` short links resolved at fetch time, `instagram.com/p|reel|reels|tv/CODE`) to
-  key `tiktok:ID` / `instagram:CODE` plus a canonical URL. Same video in two batches: first wins.
+- **ids**: normalise any TikTok / Instagram URL form (`tiktok.com/@u/video/ID`, `tiktok.com/@u/photo/ID`,
+  `tiktokv.com/share/video/ID`, `vm.tiktok.com` short links resolved at fetch time,
+  `instagram.com/p|reel|reels|tv/CODE`) to key `tiktok:ID` / `instagram:CODE` plus a canonical URL
+  (a photo post keeps its `/photo/` URL; videos and photo posts share one id series and key space).
+  Same video in two batches: first wins.
 - **importers**: walk the export JSON recursively; collect every string that is a TikTok or
   Instagram post URL with its nearest timestamp/date sibling; label the source by file name and
   key path (favourites vs likes vs saved vs liked vs a saved collection name). Works on both
@@ -100,7 +102,7 @@ wrong types are errors with a readable message. Tests never read a real `config.
   `string_list_data`, `href`, `timestamp`). Tells the user to choose JSON, not HTML, when exporting.
 - **store**: SQLite `data/state.db`, one row per video: key, platform, url, batch, source, saved_at,
   status (queued, fetched, extracted, carded, failed, filed, dropped), error, caption, uploader,
-  duration, transcript, transcript_source (subtitles, whisper, frames, caption-only), card_json,
+  duration, transcript, transcript_source (subtitles, whisper, frames, images, caption-only), card_json,
   keep, topic, chapters, timestamps. Only forward moves (plus retry); every step is idempotent.
 - **fetch**: yt-dlp as a library. Small format (about 540p or below). Subtitles incl. auto
   subtitles. Keeps caption/description, uploader, duration. Pacing: TikTok 3-6 s random between
@@ -109,7 +111,8 @@ wrong types are errors with a readable message. Tests never read a real `config.
   wall on Instagram, that platform's run stops (no hammering); the queue stays.
 - **extract**: subtitles (VTT/SRT to plain text, timestamps stripped, rolling duplicates
   removed) else whisper (int8, auto language, VAD on). If speech is under about 15 words,
-  ffmpeg takes 5 evenly spaced frames (JPEG, about 720 px tall) for the card step.
+  ffmpeg takes 5 evenly spaced frames (JPEG, about 720 px tall) for the card step. A photo post
+  (images, no video) has no speech: source `images`, and all its images go to the card step.
 - **card**: one `claude -p` call per video, `--json-schema` for `title` (60 chars max), `topic`,
   `summary` (3 sentences max), `details` (concrete items: quantities, steps, names, addresses,
   prices, products, links mentioned), `keep` (bool), `reason` (12 words max), `language`. Prompt
@@ -117,8 +120,9 @@ wrong types are errors with a readable message. Tests never read a real `config.
   misheard-looking proper nouns with `(?)`; pick an existing topic when one fits, otherwise one
   short Title Case topic; British English; no em dashes. Flags: `--output-format json`,
   `--system-prompt` (short), `--setting-sources ""`, `--strict-mcp-config`,
-  `--disable-slash-commands`, `--no-session-persistence`, and `--tools ""`; frames reach Claude
-  by allowing only the Read tool with `--add-dir` on that item's frame folder. Three card
+  `--disable-slash-commands`, `--no-session-persistence`, and `--tools ""`; frames (or a photo
+  post's images) reach Claude by allowing only the Read tool with `--add-dir` on that item's
+  frame or image folder, all in the one call; the timeout grows by 10 s per picture. Three card
   failures in a row (a usage limit or a login problem) stop the run.
 - **render**: batch note `<inbox_dir>/<batch>.md`, grouped `## <Topic>`, failed items under
   `## Couldn't fetch` with link and reason. Each card:
@@ -201,6 +205,34 @@ wrong types are errors with a readable message. Tests never read a real `config.
   appears when whisper stopped at an hour.
 - **render**: `[Channel name on YouTube](https://www.youtube.com/watch?v=ID)`, no `@`.
 
+## Photo posts
+
+- **TikTok slideshows** (`/@user/photo/ID`; often a third or more of a saved collection). yt-dlp
+  2026.12.12 has no extractor for `/photo/` URLs ("Unsupported URL"), and on the same post's
+  `/video/ID` URL it returns only the soundtrack (`vcodec` none). So `tiktok.py` reads the post
+  itself, logged out: the `/@user/video/ID` page (the `/photo/ID` page carries no post data for a
+  visitor; `@_` works when the handle is unknown) has a `__UNIVERSAL_DATA_FOR_REHYDRATION__`
+  JSON block whose `webapp.video-detail` item holds `imagePost.images[].imageURL.urlList` (each
+  image on two or three CDN mirrors), `imagePost.title`, `desc`, `contents[].desc` (the caption
+  and any per-slide text), `author.uniqueId` and `music`. The caption sent to Claude is the title,
+  the caption and the per-slide text (each once), plus `Music: <title> (<artist>)` unless the
+  sound is "original sound". Status codes as yt-dlp reads them: 10216 and 10222 private, 10204 IP
+  blocked, anything else not 0 removed. A page without the data block is TikTok's challenge page:
+  `bot check`, which stops the TikTok run. A photo post reaches this path as a `/photo/` URL, as a
+  short link yt-dlp resolves to one ("Unsupported URL: .../photo/ID"), or as a `/video/` or share
+  URL that yt-dlp reads as sound only (data exports list photo posts that way).
+- **Requests** go through `guest.py`: one curl_cffi session impersonating Chrome, with no cookie
+  file and no account (only the cookies a site gives any visitor, in memory). Tests replace it
+  with a fake; a test that tries to open the real one fails.
+- **Images** (`images.py`): every image, in slide order, no cap below the 100 a Claude request
+  takes (TikTok allows 35). Each mirror is tried in turn; an image that fails on all of them is
+  skipped. ffmpeg shrinks each to at most 1000 px on its long side (JPEG, never enlarged), as
+  `<media>/images/image_NN.jpg`; without ffmpeg, a JPEG, PNG, WebP or GIF is kept as it is and
+  anything else is dropped. Live on 19 Dec 2026, logged out: 3 of 3 public photo posts (7, 2 and 10
+  slides) fetched, 68 to 212 KB per slide at 563 x 1000.
+- **card**: the prompt has no transcript block; it says the post is a photo post with N images
+  and lists them for the Read tool, all in one call. The card's source line says `from images`.
+
 ## Measured cost (sonnet, input tokens per card)
 
 | Case | Input tokens |
@@ -210,6 +242,7 @@ wrong types are errors with a readable message. Tests never read a real `config.
 | Lean flags, 46 s YouTube Short from subtitles (14 Dec 2026) | 1,964 |
 | Lean flags, 18 min 40 s video, 12 chapters, 18,430-character transcript (14 Dec 2026) | 8,488 |
 | Lean flags, 42 s Short with no captions (audio, whisper, 5 frames) (14 Dec 2026) | 8,780 |
+| Lean flags, TikTok slideshow of 10 slides at 1000 px, all read in one call (19 Dec 2026) | 21,521 |
 
 `--tools ""` alone drops about 25,000 tokens of tool definitions; `--setting-sources ""` stops
 plugin SessionStart hooks from adding context.

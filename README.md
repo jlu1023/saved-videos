@@ -34,8 +34,10 @@ flowchart LR
     S -->|"no subtitles"| W["faster-whisper<br/>on your machine"]
     W --> T
     S -->|"little speech"| R["5 still frames"]
+    F -->|"photo post"| I["every slide<br/>1000 px"]
     T --> K["card<br/>one claude -p call"]
     R --> K
+    I --> K
     K --> N["batch note<br/>tick keep or drop"]
     N -->|"file"| P["one note per topic"]
     N -->|"export"| E["HTML, Word or PDF digest"]
@@ -45,6 +47,9 @@ flowchart LR
   [faster-whisper](https://github.com/SYSTRAN/faster-whisper); when there is almost no speech,
   five still frames that Claude reads. The caption or description always goes in too, because
   creators put recipes, addresses and prices there.
+- **Photo posts too.** TikTok slideshows, which yt-dlp cannot read, are read from the post's
+  page, logged out. Every slide is downloaded and shrunk to 1000 px on its long side, and Claude
+  reads them all in the one card call.
 - **Gentle on YouTube.** A YouTube video with subtitles is never downloaded: only its metadata
   and one subtitle track. Without subtitles only the audio is fetched. A small video copy is
   fetched only for a Short with almost no speech, for the frames.
@@ -65,6 +70,7 @@ into each call. Measured on sonnet (input tokens per card):
 | With this tool's flags, a short video with subtitles | about 2,100 |
 | A long YouTube video (18 min 40 s, 12 chapters) | about 8,500 |
 | A Short with no speech (5 frames read by Claude) | about 8,800 |
+| A TikTok slideshow of 10 slides (all read by Claude) | about 21,500 |
 
 The flags: `--tools ""` (about 25,000 tokens of tool definitions gone; frames get only the Read
 tool, limited to that video's frame folder), `--setting-sources ""` (no plugins, hooks or
@@ -275,6 +281,11 @@ matches what you ticked. By default it is written to `<output_dir>/exports/<batc
 - Instagram image and carousel posts with no video are reported as "image post" and not carded.
 - Downloads depend on yt-dlp keeping up with the platforms: versions are pinned to the ones
   tested, and a platform change can break fetching until yt-dlp is upgraded.
+- TikTok photo posts do not go through yt-dlp (it cannot read them): the tool reads the data
+  TikTok embeds in the post page, which TikTok can change at any time. Tested live, logged out,
+  on 3 public photo posts (19 slides) in December 2026. TikTok's JavaScript challenge page is not
+  solved: when it appears, the TikTok run stops and the rest stays queued. Long slideshows cost
+  more to card (about 2,000 input tokens per slide).
 
 ## Tests
 

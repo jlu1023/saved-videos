@@ -20,6 +20,7 @@ SOURCE_LABEL = {
     "subtitles": "from subtitles",
     "whisper": "from whisper",
     "frames": "from frames",
+    "images": "from images",
     "caption-only": "from caption only",
 }
 

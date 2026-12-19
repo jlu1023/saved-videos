@@ -185,6 +185,74 @@ def test_cli_add_import_status_file_retry(env, capsys):
         cli.main(base + ["add", "--batch", "../evil", "https://www.tiktok.com/@a/video/5"])
 
 
+def photo_fetcher(n=12, calls=None):
+    """A photo post: images and no video, like tiktok.fetch_photo."""
+    def fn(url, out_dir, platform, cookies=None):
+        if calls is not None:
+            calls.append(url)
+        d = out_dir / "images"
+        d.mkdir(parents=True, exist_ok=True)
+        pics = []
+        for i in range(1, n + 1):
+            (d / f"image_{i:02d}.jpg").write_bytes(b"jpg")
+            pics.append(d / f"image_{i:02d}.jpg")
+        vid = "7888888888888888888" if "vm.tiktok" in url else url.rstrip("/").rsplit("/", 1)[-1]
+        return fetch.Fetched(vid, f"https://www.tiktok.com/@u/photo/{vid}", "Five bowls", "u", None, None, None,
+                             images=pics)
+    return fn
+
+
+def test_photo_post_runs_with_every_image_in_one_card(env):
+    cfg, conn = env
+    add(conn, "https://www.tiktok.com/@u/photo/7300000000000000001")
+    seen, out = [], []
+
+    def carder(row, topics, frames, model, claude_cmd=None, cwd=None):
+        seen.append((row["transcript_source"], [f.name for f in frames], all(f.exists() for f in frames)))
+        return fake_carder()(row, topics, frames, model, claude_cmd, cwd)
+
+    run(conn, cfg, out, fetcher=photo_fetcher(14), extractor=extract.extract, carder=carder)
+    row = store.get(conn, "tiktok:7300000000000000001")
+    assert row["status"] == "carded" and row["transcript_source"] == "images"
+    assert seen == [("images", [f"image_{i:02d}.jpg" for i in range(1, 15)], True)]
+    assert not cli.media_dir(cfg, "tiktok:7300000000000000001").exists()  # images deleted once carded
+    assert "from images" in cfg.batch_note("b").read_text(encoding="utf-8")
+
+
+def test_photo_post_whose_images_vanished_is_fetched_again(env):
+    cfg, conn = env
+    add(conn, "https://www.tiktok.com/@u/photo/7300000000000000001")
+    store.transition(conn, "tiktok:7300000000000000001", "fetched")
+    store.transition(conn, "tiktok:7300000000000000001", "extracted", transcript="", transcript_source="images")
+    calls, out = [], []
+    run(conn, cfg, out, fetcher=photo_fetcher(3, calls), extractor=extract.extract)
+    assert len(calls) == 1
+    assert store.get(conn, "tiktok:7300000000000000001")["status"] == "carded"
+
+
+def test_tiktok_challenge_page_stops_tiktok_only(env):
+    cfg, conn = env
+    add(conn, "https://www.tiktok.com/@u/photo/1", "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+        "https://www.tiktok.com/@u/photo/2")
+    calls, out = [], []
+    run(conn, cfg, out, fetcher=yt_fetcher({"/photo/1": "bot check"}, calls), extractor=recording_extractor([]))
+    assert [store.get(conn, k)["status"] for k in ("tiktok:1", "tiktok:2")] == ["queued", "queued"]
+    assert store.get(conn, "youtube:aaaaaaaaaaa")["status"] == "carded"
+    assert not any("/photo/2" in u for u, _ in calls)
+    text = "\n".join(out)
+    assert "Stopping the tiktok run" in text and "challenge page" in text and "YouTube" not in text
+
+
+def test_short_link_to_a_photo_post_is_rekeyed_to_the_photo_url(env):
+    cfg, conn = env
+    add(conn, "https://vm.tiktok.com/ZMphoto1/")
+    out = []
+    run(conn, cfg, out, fetcher=photo_fetcher(2), extractor=extract.extract)
+    row = store.get(conn, "tiktok:7888888888888888888")
+    assert row["status"] == "carded"
+    assert row["url"] == "https://www.tiktok.com/@u/photo/7888888888888888888"
+
+
 # ---------- YouTube ----------
 
 def yt_fetcher(fail=None, calls=None, chapters=None):

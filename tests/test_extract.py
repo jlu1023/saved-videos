@@ -139,6 +139,28 @@ def test_missing_video_raises(tmp_path):
         extract.extract(tmp_path, duration=10, transcribe=_fake_transcribe(""), frames=_fake_frames(0))
 
 
+def _photo_post(media_dir, n):
+    d = media_dir / "images"
+    d.mkdir(parents=True)
+    for i in range(n, 0, -1):  # written out of order: they come back in slide order
+        (d / f"image_{i:02d}.jpg").write_bytes(b"jpg")
+    (d / "raw_99").write_bytes(b"half-downloaded")  # never handed to Claude
+
+
+def test_photo_post_goes_to_claude_as_images(tmp_path):
+    _photo_post(tmp_path, 12)
+    tr = _fake_transcribe("never called")
+    res = extract.extract(tmp_path, duration=None, transcribe=tr, frames=_fake_frames(5))
+    assert res.source == "images"
+    assert res.transcript == ""
+    assert [f.name for f in res.frames] == [f"image_{i:02d}.jpg" for i in range(1, 13)]
+    assert tr.calls == []
+    assert extract.has_media(tmp_path)
+    assert extract.card_images(tmp_path, "images") == res.frames
+    assert extract.card_images(tmp_path, "frames") == []
+    assert extract.card_images(tmp_path, "whisper") == []
+
+
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not on PATH")
 
 

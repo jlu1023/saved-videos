@@ -135,9 +135,11 @@ def _clear(path: Path) -> None:
 
 
 def _stop_advice(e: fetch.FetchError) -> str:
-    if e.kind == "bot check":
+    if e.kind == "bot check" and e.platform == "youtube":
         return (" YouTube asked for a bot check. This tool never sends YouTube cookies, so wait a few hours"
                 " and run again.")
+    if e.kind == "bot check":
+        return " TikTok sent a challenge page instead of the post. Wait a few hours and run again."
     if e.platform == "instagram":
         return " Try again later or refresh data/cookies.txt."
     return " Try again later."
@@ -169,8 +171,8 @@ def run_queue(conn, cfg, batch=None, platform=None, limit=None, model=None, echo
         try:
             # A half-finished item whose media has gone (crash, cleanup) is fetched again.
             lost_video = row["status"] == "fetched" and not extract.has_media(mdir)
-            lost_frames = (row["status"] == "extracted" and row["transcript_source"] == "frames"
-                           and not any((mdir / "frames").glob("frame_*.jpg")))
+            lost_frames = (row["status"] == "extracted" and row["transcript_source"] in ("frames", "images")
+                           and not extract.card_images(mdir, row["transcript_source"]))
             if lost_video or lost_frames:
                 store.transition(conn, key, "queued")
                 row["status"] = "queued"
@@ -207,7 +209,7 @@ def run_queue(conn, cfg, batch=None, platform=None, limit=None, model=None, echo
                 row = store.get(conn, key)
             if row["status"] == "extracted":
                 stage = "card"
-                frames = sorted((mdir / "frames").glob("frame_*.jpg")) if row["transcript_source"] == "frames" else []
+                frames = extract.card_images(mdir, row["transcript_source"])
                 res = carder(row, topics, frames=frames, model=model, claude_cmd=[cfg.claude_bin], cwd=mdir)
                 c = res.card
                 store.transition(conn, key, "carded", card_json=json.dumps(c, ensure_ascii=False),

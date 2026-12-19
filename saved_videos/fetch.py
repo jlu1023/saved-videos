@@ -1,5 +1,8 @@
-"""Download one post with yt-dlp (as a library): small video, subtitles, caption, uploader.
-YouTube has its own gentler path in youtube.py; the error classes and pacing here cover all three."""
+"""Download one post: small video, subtitles, caption, uploader.
+
+TikTok videos go through yt-dlp (as a library); TikTok photo posts, which yt-dlp cannot read,
+through tiktok.py; Instagram through instagram.py (logged out first); YouTube through its own
+gentler path in youtube.py. The error classes and pacing here cover all of them."""
 
 from __future__ import annotations
 
@@ -7,7 +10,7 @@ import logging
 import random
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 log = logging.getLogger("saved_videos.fetch")
@@ -95,6 +98,15 @@ class Fetched:
     subtitle_path: Path | None
     audio_path: Path | None = None  # YouTube without subtitles: audio only, for whisper
     chapters: list[dict] | None = None  # YouTube: [{"start": seconds, "title": str}]
+    images: list[Path] = field(default_factory=list)  # photo posts: every image, in order
+
+
+class NoVideo(FetchError):
+    """yt-dlp read the post but found no video in it (a photo post). Carries what it read."""
+
+    def __init__(self, info: dict, platform: str):
+        super().__init__("image post", "image post / no video", platform)
+        self.info = info
 
 
 def ydl_options(out_dir: Path, platform: str, cookies: Path | None) -> dict:
@@ -142,10 +154,43 @@ def _is_video(path: Path) -> bool:
     return path.suffix.lower() in (".mp4", ".webm", ".mkv", ".mov", ".m4v")
 
 
-def fetch(url: str, out_dir: Path, platform: str, cookies: Path | None = None, ydl_cls=None) -> Fetched:
+def fetch(url: str, out_dir: Path, platform: str, cookies: Path | None = None, ydl_cls=None,
+          http=None) -> Fetched:
+    """One post into out_dir. `http` is the logged-out web session (guest.py) for TikTok photo
+    posts and Instagram; `cookies` is only ever handed to yt-dlp, only for Instagram, and only
+    after the logged-out ways have failed."""
     if platform == "youtube":  # never given the cookie file
         from . import youtube
         return youtube.fetch(url, out_dir, ydl_cls=ydl_cls)
+    if platform == "tiktok":
+        return _tiktok(url, out_dir, ydl_cls, http)
+    return fetch_ytdlp(url, out_dir, platform, cookies, ydl_cls)
+
+
+def _tiktok(url: str, out_dir: Path, ydl_cls, http) -> Fetched:
+    """Videos through yt-dlp; photo posts through tiktok.py. A photo post shows up as a /photo/
+    URL, as a short link that yt-dlp resolves to one ("Unsupported URL: .../photo/ID"), or as a
+    /video/ or share URL that yt-dlp reads as sound only (export files list photo posts so)."""
+    from . import tiktok
+    ref = tiktok.photo_ref(url)
+    if ref is None:
+        try:
+            return fetch_ytdlp(url, out_dir, "tiktok", None, ydl_cls)
+        except NoVideo as e:
+            ref = (e.info.get("uploader") or "_", str(e.info.get("id") or ""))
+        except FetchError as e:
+            ref = tiktok.photo_ref(e.message) if e.kind == "image post" else None
+            if ref is None:
+                raise
+        if not ref[1]:
+            raise FetchError("image post", "image post / no video", "tiktok")
+        for leftover in Path(out_dir).glob("video.*"):  # the soundtrack yt-dlp fetched
+            leftover.unlink(missing_ok=True)
+    return tiktok.fetch_photo(ref[0], ref[1], out_dir, http=http)
+
+
+def fetch_ytdlp(url: str, out_dir: Path, platform: str, cookies: Path | None = None, ydl_cls=None) -> Fetched:
+    """A video post through yt-dlp. Raises NoVideo when the post has no video."""
     if ydl_cls is None:
         from yt_dlp import YoutubeDL as ydl_cls
     out_dir = Path(out_dir)
@@ -162,7 +207,7 @@ def fetch(url: str, out_dir: Path, platform: str, cookies: Path | None = None, y
 
     videos = [p for p in out_dir.glob("video.*") if _is_video(p) and p.stat().st_size > 0]
     if info.get("vcodec") == "none" or not videos:
-        raise FetchError("image post", "image post / no video", platform)
+        raise NoVideo(info, platform)
     subs = sorted(p for p in out_dir.glob("subs.*") if p.suffix.lower() in (".vtt", ".srt"))
     return Fetched(
         video_id=str(info.get("id") or ""),

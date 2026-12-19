@@ -7,6 +7,9 @@ with the defaults; with these flags about 2,100 for a text card and 8,500 for a 
 `--setting-sources ""` stops the plugin SessionStart hooks; `--tools ""` drops ~25,000 tokens of
 tool definitions.
 
+Photo posts (TikTok slideshows, Instagram photos and carousels) have no transcript: every image
+goes to Claude in the same call, through the Read tool, like video frames.
+
 Videos over 10 minutes (YouTube, mostly) also get their chapter titles and up to 10 key points.
 A transcript longer than MAX_TRANSCRIPT_CHARS (about an hour of speech) is cut between words,
 and the card records how much of the video it covers.
@@ -28,6 +31,7 @@ LONG_VIDEO_S = 600  # over 10 minutes: chapters and up to 10 key points
 MAX_LONG_DETAILS = 10
 MAX_CHAPTERS = 60
 TIMEOUT_S = 300
+TIMEOUT_PER_IMAGE_S = 10  # added for each frame or image Claude reads
 PLATFORM_NAME = {"tiktok": "TikTok", "instagram": "Instagram", "youtube": "YouTube"}
 
 SCHEMA = {
@@ -52,7 +56,7 @@ SYSTEM_PROMPT = (
 )
 
 RULES = """Rules:
-- Use only the caption (or title and description), transcript, chapter titles and frames given here. Never invent details.
+- Use only the caption (or title and description), transcript, chapter titles, frames and images given here. Never invent details.
 - details: concrete items only (quantities, steps, names, addresses, prices, products, links mentioned). Use an empty list if there are none.
 - Mark proper nouns that look misheard with (?), for example "Borough Market (?)".
 - topic: {topic_rule}
@@ -168,18 +172,26 @@ def build_prompt(row: dict, topics: list[str], frames: list[Path]) -> str:
     marks = chapters(row) if long_video else []
     if marks:
         parts += ["", "Chapters:", *marks]
-    parts += [
-        "",
-        f"Transcript ({source}):" if source else "Transcript:",
-        '"""\n' + transcript + '\n"""',
-    ]
+    photo_post = row.get("transcript_source") == "images"
+    if not photo_post:
+        parts += [
+            "",
+            f"Transcript ({source}):" if source else "Transcript:",
+            '"""\n' + transcript + '\n"""',
+        ]
     if cut:
         parts += ["", f"Note: the transcript was cut ({cut}). Summarise what it covers and do not guess "
                   "what comes later" + (" (the chapter titles show the rest)." if marks else ".")]
     if frames:
         listing = "\n".join(f"- {f}" for f in frames)
-        parts += ["", f"There is little speech, so here are {len(frames)} still frames from the video. "
-                  "Read each one with the Read tool and use any on-screen text:", listing]
+        if photo_post:
+            n = len(frames)
+            parts += ["", f"This is a photo post with no speech: {n} image{'s' if n != 1 else ''}, in order. "
+                      "Read every one with the Read tool (several at a time is fine) and use the text on "
+                      "them and what they show:", listing]
+        else:
+            parts += ["", f"There is little speech, so here are {len(frames)} still frames from the video. "
+                      "Read each one with the Read tool and use any on-screen text:", listing]
     return "\n".join(parts) + "\n"
 
 
@@ -271,12 +283,13 @@ def make_card(row: dict, topics: list[str], frames: list[Path], model: str,
     frames = [Path(f) for f in frames]
     frames_dir = frames[0].parent if frames else None
     cmd = build_command(model, frames_dir, claude_cmd or ["claude"])
+    timeout = TIMEOUT_S + TIMEOUT_PER_IMAGE_S * len(frames)
     try:
         p = subprocess.run(cmd, input=build_prompt(row, topics, frames), capture_output=True,
-                           encoding="utf-8", errors="replace", timeout=TIMEOUT_S,
+                           encoding="utf-8", errors="replace", timeout=timeout,
                            cwd=str(frames_dir or cwd or Path.cwd()))
     except subprocess.TimeoutExpired:
-        raise CardError(f"claude timed out after {TIMEOUT_S} s")
+        raise CardError(f"claude timed out after {timeout} s")
     except FileNotFoundError:
         raise CardError("claude CLI not found on PATH")
     if p.returncode != 0 and not p.stdout.strip():
