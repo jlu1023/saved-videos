@@ -213,14 +213,21 @@ videos are private, so use the browser harvest for those.
 
 Watch history, shares, messages and liked comments in an export are counted but never queued.
 
-### Instagram needs your cookies
+### Instagram works logged out
 
-Instagram usually refuses logged-out downloads, and Chrome on Windows blocks yt-dlp from reading
-its cookies directly. So: log in to instagram.com in your browser, export the cookies with a
-cookies.txt browser extension (Netscape format), and save the file as `data/cookies.txt`. Only
-yt-dlp reads it, and only for Instagram; this project never opens, prints or copies it, and it
-is gitignored. When `run` reports an Instagram login wall, refresh the file and rerun. YouTube
-never gets a cookie file from this tool.
+Public Instagram posts are fetched without any account. For each post the tool reads Instagram's
+public embed page (`instagram.com/p/<code>/embed/captioned/`), which gives the caption, the
+creator and the video, or the photo, or every item of a carousel. Videos are transcribed like
+any other; photos and carousels go to Claude as images. When the embed page has no video link,
+yt-dlp tries the post, still logged out. A post only your account can see (a private account you
+follow, an age-restricted post) cannot be fetched this way.
+
+**Optional: your own cookies.** If you want those posts too, you can export your Instagram
+cookies with a cookies.txt browser extension (Netscape format) and save the file as
+`data/cookies.txt`. It is never required: it is used only after the logged-out ways have failed
+for a post (never after a rate limit), only by yt-dlp, and only for Instagram. This project never
+opens, prints or copies it, and it is gitignored. YouTube and TikTok never get a cookie file
+from this tool.
 
 ## Export
 
@@ -247,8 +254,9 @@ matches what you ticked. By default it is written to `<output_dir>/exports/<batc
 - **Bulk downloading breaks TikTok's and Instagram's terms of service**, and YouTube's terms
   restrict downloading too. Using this tool can get an account rate-limited, challenged or
   restricted. It is meant for working through videos you saved yourself, for personal use.
-- **Instagram needs your own exported `cookies.txt`.** That file is your logged-in session: keep
-  it private and never share or commit it.
+- **Nothing is fetched through your accounts** unless you choose to add an Instagram
+  `cookies.txt`. That file is your logged-in session: keep it private and never share or commit
+  it.
 - **Keep the slow pacing.** The tool waits 3 to 6 seconds between TikToks, 20 to 40 seconds
   between Instagram posts and 3 to 8 seconds between YouTube videos, and stops a platform's run
   on a rate limit, an Instagram login wall or a YouTube bot check, leaving the rest queued. Do not
@@ -271,14 +279,20 @@ matches what you ticked. By default it is written to `<output_dir>/exports/<batc
 - The TikTok and Instagram export importers are tested on hand-made fixtures that follow the
   documented key names (older and newer TikTok keys, Instagram saved, liked and collections).
 - The live smoke tests recorded in `docs/SPEC.md` covered public TikToks and YouTube. Instagram
-  fetching (which needs cookies) is covered only by unit tests with simulated yt-dlp errors.
+  as a guest was tested live on 5 public posts in December 2026: 4 videos (3 from the embed page,
+  1 through yt-dlp) and 1 carousel of 8 photos, with no login wall. Instagram limits logged-out
+  visitors more tightly than TikTok; how many posts a run gets through before a wall is not
+  known yet. The optional `cookies.txt` fallback is covered only by unit tests.
+- An Instagram carousel that mixes photos and videos is carded from its images (each video item
+  gives its cover picture), so speech in those videos is not heard. A carousel of videos only is
+  carded from its first video. Videos from the embed page come at full quality (about 13 MB for
+  a 90-second reel), larger than yt-dlp's small format.
 - The full pipeline has only been run on Windows. CI runs the tests on Ubuntu and Windows;
   macOS is untested, including the browser search for PDF export.
 - `whisper_model = "small"` (download by name on first use) has not been exercised here; the
   pipeline was run with a model folder already on disk.
 - Whisper transcribes at most the first hour of a video, and transcripts over 48,000 characters
   are cut; the card then says how much it covers.
-- Instagram image and carousel posts with no video are reported as "image post" and not carded.
 - Downloads depend on yt-dlp keeping up with the platforms: versions are pinned to the ones
   tested, and a platform change can break fetching until yt-dlp is upgraded.
 - TikTok photo posts do not go through yt-dlp (it cannot read them): the tool reads the data

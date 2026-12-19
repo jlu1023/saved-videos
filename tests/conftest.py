@@ -3,7 +3,7 @@ and never touch the network: the logged-out web session refuses to start."""
 
 import pytest
 
-from saved_videos import config, guest
+from saved_videos import config, guest, instagram
 
 
 @pytest.fixture(autouse=True)
@@ -20,3 +20,4 @@ def no_network(monkeypatch):
         raise AssertionError("a test tried to open a real web session; pass http= a fake")
 
     monkeypatch.setattr(guest, "session", refuse)
+    monkeypatch.setattr(instagram, "FALLBACK_PAUSE", (0.0, 0.0))

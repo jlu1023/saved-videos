@@ -37,9 +37,10 @@ own Claude Code login.
   alone (the default code page garbles non-ASCII output).
 - Notes are written atomically (temp file + `os.replace`). The tool never runs git in the
   output folder.
-- Chrome on Windows blocks yt-dlp's `--cookies-from-browser` (app-bound encryption). Instagram
-  needs login cookies, so the user exports `data/cookies.txt` with a browser extension. Nothing
-  in this project ever opens, prints or copies that file; only yt-dlp reads it.
+- Everything is fetched logged out by default (see "Instagram" below). Chrome on Windows blocks
+  yt-dlp's `--cookies-from-browser` (app-bound encryption), so a user who wants Instagram posts
+  only their account can see exports an optional `data/cookies.txt` with a browser extension.
+  Nothing in this project ever opens, prints or copies that file; only yt-dlp reads it.
 
 ## Layout
 
@@ -106,7 +107,7 @@ wrong types are errors with a readable message. Tests never read a real `config.
   keep, topic, chapters, timestamps. Only forward moves (plus retry); every step is idempotent.
 - **fetch**: yt-dlp as a library. Small format (about 540p or below). Subtitles incl. auto
   subtitles. Keeps caption/description, uploader, duration. Pacing: TikTok 3-6 s random between
-  items; Instagram 20-40 s and `data/cookies.txt` if present. Classifies errors (removed, private,
+  items; Instagram 20-40 s, logged out (see "Instagram" below). Classifies errors (removed, private,
   login required, geo-blocked, rate-limited, image post / no video). On a rate limit, or a login
   wall on Instagram, that platform's run stops (no hammering); the queue stays.
 - **extract**: subtitles (VTT/SRT to plain text, timestamps stripped, rolling duplicates
@@ -232,6 +233,28 @@ wrong types are errors with a readable message. Tests never read a real `config.
   slides) fetched, 68 to 212 KB per slide at 563 x 1000.
 - **card**: the prompt has no transcript block; it says the post is a photo post with N images
   and lists them for the Read tool, all in one call. The card's source line says `from images`.
+
+## Instagram
+
+- **Logged out first** (`instagram.py`). One request to the public embed page,
+  `https://www.instagram.com/p/<code>/embed/captioned/` (reels too, same shortcode), through the
+  guest session. Its `contextJSON` (a JSON string inside a JSON call in the page's script) holds
+  `gql_data.shortcode_media`: `__typename` (GraphVideo, GraphImage, GraphSidecar),
+  `edge_media_to_caption`, `owner.username`, `video_url`, `video_duration`, `display_url`,
+  `edge_sidecar_to_children` and `clips_music_attribution_info` (a named song is added to the
+  caption). A video is downloaded from `video_url` (full quality, the only file offered); a
+  photo becomes one image; a carousel becomes every item's `display_url` as images (a video item
+  gives its cover), except a carousel of videos only, which becomes its first video.
+- **Fallbacks**: when the embed page has no post data or a video has no `video_url`, yt-dlp with
+  no cookies (its logged-out GraphQL query), 5 to 10 s after the embed request. Only when that
+  fails with `login required`, `private` or `other` and `data/cookies.txt` exists: yt-dlp once
+  more with the file. Never after a rate limit.
+- **Walls**: HTTP 429 or a redirect to `/accounts/login` (or `/challenge`) on the embed page, and
+  yt-dlp's rate-limit and login messages, stop the Instagram part of the run; the rest stays
+  queued. The advice printed is to wait a few hours.
+- **Live, logged out, 19 Dec 2026**: 5 public posts, paced 20 to 40 s: 4 videos with sound (3
+  straight from the embed page, 1 through yt-dlp because the embed page had no `video_url`) and 1
+  carousel of 8 photos (800 x 1000 after shrinking). No login wall.
 
 ## Measured cost (sonnet, input tokens per card)
 

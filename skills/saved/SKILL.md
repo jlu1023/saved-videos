@@ -37,7 +37,7 @@ Batch names: short kebab-case names from the source, for example `tiktok-recipes
 3. **Virtual environment.** If `TOOL/.venv` is missing: create it with that Python (`py -3.12 -m venv .venv` or `python3 -m venv .venv`) and install `requirements.txt` into it.
 4. **Settings.** If `TOOL/config.toml` is missing, copy `config.example.toml` to it and ask the user: where should the notes go (`output_dir`, for example a folder inside their Obsidian vault), which folder names they want, and whether they already have a faster-whisper model folder (otherwise `small` downloads on first use, about 460 MB). Write only what they answer; never guess paths inside their vault.
 5. **Confirm.** Run `SV status` and show its `Settings:` and `Output folder:` lines.
-6. **Instagram** needs the user's own cookies. Explain the steps in `README.md` (they export `data/cookies.txt` themselves with a cookies.txt browser extension). Never do this step for them.
+6. **Instagram** works logged out for public posts; nothing more is needed. Only if the user asks about posts that need their account, explain the optional `data/cookies.txt` in `README.md` (they export it themselves with a cookies.txt browser extension). Never do this step for them, and never suggest it unasked.
 
 ## Collect from a collection or playlist page (Claude in Chrome)
 
@@ -49,7 +49,7 @@ Batch names: short kebab-case names from the source, for example `tiktok-recipes
 
 ## Rules
 
-- Never open, print or copy `data/cookies.txt`, and never read a browser's cookie or password stores. Only yt-dlp reads that file, and only for Instagram. YouTube never gets cookies from this tool.
+- Never open, print or copy `data/cookies.txt`, and never read a browser's cookie or password stores. Only yt-dlp reads that file, only for Instagram, and only after the logged-out ways fail. TikTok and YouTube never get cookies from this tool.
 - Bulk downloading is against TikTok's and Instagram's terms of service and can get an account restricted. Keep the built-in pacing; never shorten it. When a run stops for a rate limit, an Instagram login wall or a YouTube bot check, the rest stays queued: do not retry the same day without asking.
 - Never unsave, unlike or change anything on TikTok, Instagram or YouTube. The user does that.
 - The tool is the only writer of the notes under `output_dir`. Do not edit them yourself, and never run git in the user's notes folder.

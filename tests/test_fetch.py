@@ -2,6 +2,8 @@ import pytest
 
 from saved_videos import fetch
 
+from .fake_web import FakeHTTP
+
 
 @pytest.mark.parametrize(
     "message, kind",
@@ -101,9 +103,11 @@ def test_fetch_error_is_classified(tmp_path):
 
 
 def test_instagram_uses_cookie_path_only_if_present(tmp_path):
+    # The embed page has nothing (404 from the fake), so yt-dlp runs logged out; it works, and a
+    # cookie path that does not exist is never handed on anyway.
     cookies = tmp_path / "cookies.txt"  # never created: the option must not be set
     fetch.fetch("https://www.instagram.com/reel/ABC/", tmp_path / "m1", "instagram",
-                cookies=cookies, ydl_cls=FakeYDL)
+                cookies=cookies, ydl_cls=FakeYDL, http=FakeHTTP())
     assert "cookiefile" not in FakeYDL.last_opts
 
 
@@ -114,7 +118,7 @@ def test_instagram_uploader_prefers_handle(tmp_path):
             info.update({"uploader": "Anna Smith", "channel": "anna.cooks", "id": "ABC"})
             return info
 
-    res = fetch.fetch("https://www.instagram.com/reel/ABC/", tmp_path, "instagram", ydl_cls=IGFake)
+    res = fetch.fetch("https://www.instagram.com/reel/ABC/", tmp_path, "instagram", ydl_cls=IGFake, http=FakeHTTP())
     assert res.uploader == "anna.cooks"
 
 
@@ -133,12 +137,30 @@ def test_audio_only_result_is_image_post(tmp_path):
     assert e.value.info["id"] == "7312345678901234567" and e.value.info["uploader"] == "chef.anna"
 
 
-def test_instagram_passes_existing_cookie_path(tmp_path):
+def test_instagram_cookie_file_is_only_a_fallback(tmp_path):
     jar = tmp_path / "placeholder"  # empty stand-in; the fake never reads it
     jar.write_bytes(b"")
-    fetch.fetch("https://www.instagram.com/reel/ABC/", tmp_path / "m2", "instagram", cookies=jar, ydl_cls=FakeYDL)
-    assert FakeYDL.last_opts["cookiefile"] == str(jar)
-    fetch.fetch("https://www.tiktok.com/@a/video/1", tmp_path / "m3", "tiktok", cookies=jar, ydl_cls=FakeYDL)
+    # Logged out works: the cookie file is not used even though it exists.
+    fetch.fetch("https://www.instagram.com/reel/ABC/", tmp_path / "m2", "instagram", cookies=jar, ydl_cls=FakeYDL,
+                http=FakeHTTP())
+    assert "cookiefile" not in FakeYDL.last_opts
+
+    # Logged out fails with a login wall: one more try, with the file.
+    tries = []
+
+    class GuestWall(FakeYDL):
+        def extract_info(self, url, download=True):
+            tries.append(self.opts.get("cookiefile"))
+            if "cookiefile" not in self.opts:
+                raise Exception("ERROR: [Instagram] ABC: Instagram sent an empty media response.")
+            return super().extract_info(url, download)
+
+    res = fetch.fetch("https://www.instagram.com/reel/ABC/", tmp_path / "m3", "instagram", cookies=jar,
+                      ydl_cls=GuestWall, http=FakeHTTP())
+    assert tries == [None, str(jar)]
+    assert res.video_path.name == "video.mp4"
+    # TikTok never gets it.
+    fetch.fetch("https://www.tiktok.com/@a/video/1", tmp_path / "m4", "tiktok", cookies=jar, ydl_cls=FakeYDL)
     assert "cookiefile" not in FakeYDL.last_opts
 
 

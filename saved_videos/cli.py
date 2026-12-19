@@ -141,7 +141,7 @@ def _stop_advice(e: fetch.FetchError) -> str:
     if e.kind == "bot check":
         return " TikTok sent a challenge page instead of the post. Wait a few hours and run again."
     if e.platform == "instagram":
-        return " Try again later or refresh data/cookies.txt."
+        return " Instagram limits logged-out visits: wait a few hours and run again."
     return " Try again later."
 
 

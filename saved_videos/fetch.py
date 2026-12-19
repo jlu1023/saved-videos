@@ -162,6 +162,9 @@ def fetch(url: str, out_dir: Path, platform: str, cookies: Path | None = None, y
     if platform == "youtube":  # never given the cookie file
         from . import youtube
         return youtube.fetch(url, out_dir, ydl_cls=ydl_cls)
+    if platform == "instagram":
+        from . import instagram
+        return instagram.fetch(url, out_dir, cookies=cookies, ydl_cls=ydl_cls, http=http)
     if platform == "tiktok":
         return _tiktok(url, out_dir, ydl_cls, http)
     return fetch_ytdlp(url, out_dir, platform, cookies, ydl_cls)
