@@ -128,3 +128,31 @@ def test_old_database_gains_the_chapters_column(tmp_path):
     finally:
         c.close()
     store.connect(path).close()  # a second connect does not try to add it again
+
+
+def test_default_topic_is_stored_and_the_first_batch_keeps_its_own(conn):
+    r = ref("https://www.tiktok.com/@a/video/111")
+    assert store.add(conn, r, batch="one", default_topic="Philosophy")
+    assert not store.add(conn, r, batch="two", default_topic="Cooking")
+    store.add(conn, ref("https://www.tiktok.com/@a/video/222"), batch="one")
+    assert store.get(conn, "tiktok:111")["default_topic"] == "Philosophy"
+    assert store.get(conn, "tiktok:222")["default_topic"] is None
+
+
+def test_old_database_gains_the_default_topic_column(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(str(path))
+    old.executescript(store.SCHEMA.replace("    default_topic TEXT,\n", "").replace("    chapters TEXT,\n", ""))
+    old.execute("INSERT INTO videos (key, seq, platform, url, batch, status, added_at, updated_at)"
+                " VALUES ('tiktok:1', 1, 'tiktok', 'u', 'b', 'queued', 't', 't')")
+    old.commit()
+    old.close()
+    c = store.connect(path)
+    try:
+        assert store.get(c, "tiktok:1")["default_topic"] is None
+        assert store.add(c, ref("https://www.tiktok.com/@a/video/2"), batch="b", default_topic="Philosophy")
+        assert store.get(c, "tiktok:2")["default_topic"] == "Philosophy"
+    finally:
+        c.close()

@@ -133,11 +133,16 @@ def transcript_for_card(row: dict) -> tuple[str, str | None]:
     return text, f"transcript cut to its first {round(share * 100)}%"
 
 
-def topic_rule(topics: list[str]) -> str:
+def topic_rule(topics: list[str], preferred: str | None = None) -> str:
     if topics:
-        return (f"pick one of these existing topics when one fits: {', '.join(topics)}. "
+        rule = (f"pick one of these existing topics when one fits: {', '.join(topics)}. "
                 "Otherwise give one short Title Case topic.")
-    return "one short Title Case topic, such as Cooking or Travel."
+    else:
+        rule = "one short Title Case topic, such as Cooking or Travel."
+    if preferred:  # `add --topic`
+        return (f"{preferred}, which the viewer chose for this post, unless the post is clearly unrelated to "
+                f"{preferred}. Only if it is: {rule}")
+    return rule
 
 
 def build_prompt(row: dict, topics: list[str], frames: list[Path]) -> str:
@@ -153,7 +158,7 @@ def build_prompt(row: dict, topics: list[str], frames: list[Path]) -> str:
         creator = f"Channel: {row['uploader']}" if row.get("uploader") else "Channel: unknown"
     else:
         creator = f"Creator: @{row['uploader']}" if row.get("uploader") else "Creator: unknown"
-    rules = RULES.format(topic_rule=topic_rule(topics))
+    rules = RULES.format(topic_rule=topic_rule(topics, row.get("default_topic")))
     long_video = is_long(row)
     if long_video:
         rules += (f"\n- This video is {round(row['duration'] / 60)} minutes long, so details may be up to "
@@ -222,7 +227,9 @@ def _strip_fences(text: str) -> str:
     return m.group(0) if m else text
 
 
-def normalise_topic(raw: str, topics: list[str]) -> str:
+def normalise_topic(raw: str, topics: list[str], title_case: bool = True) -> str:
+    """A topic that is safe as a folder name, spelt like an existing topic when one matches.
+    New topics from Claude are put in Title Case; a name the user typed (title_case=False) is kept."""
     t = re.split(r"[/\\|>]", raw.strip(), maxsplit=1)[0]
     t = re.sub(r'[<>:"?*\x00-\x1f]', " ", t)
     t = re.sub(r"\s+", " ", t).strip(" .")
@@ -231,6 +238,8 @@ def normalise_topic(raw: str, topics: list[str]) -> str:
     for existing in topics:
         if existing.lower() == t.lower():
             return existing
+    if not title_case:
+        return t[:40]
     return " ".join(w if w.isupper() else w[:1].upper() + w[1:] for w in t.split(" "))[:40]
 
 
@@ -294,7 +303,8 @@ def make_card(row: dict, topics: list[str], frames: list[Path], model: str,
         raise CardError("claude CLI not found on PATH")
     if p.returncode != 0 and not p.stdout.strip():
         raise CardError(f"claude exited {p.returncode}: {p.stderr.strip()[:200]}")
-    res = parse_output(p.stdout, topics)
+    preferred = row.get("default_topic")
+    res = parse_output(p.stdout, topics + [preferred] if preferred and preferred not in topics else topics)
     if is_long(row):
         res.card["details"] = res.card["details"][:MAX_LONG_DETAILS]
     _, cut = transcript_for_card(row)

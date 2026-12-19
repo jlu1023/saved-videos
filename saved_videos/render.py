@@ -174,7 +174,7 @@ def sync_edits(conn, cfg: config.Config, batch: str, topics: list[str] | None = 
         fields = {}
         if int(edit["keep"]) != (row["keep"] or 0):
             fields["keep"] = int(edit["keep"])
-        if edit["topic"]:
+        if edit["topic"] and edit["topic"] != row["topic"]:  # unchanged lines keep their spelling
             topic = normalise_topic(edit["topic"], topics)
             if topic != row["topic"]:
                 fields["topic"] = topic

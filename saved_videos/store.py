@@ -25,7 +25,7 @@ ALLOWED = {
 
 FIELDS = (
     "platform", "url", "batch", "source", "saved_at", "status", "error", "caption", "uploader",
-    "duration", "transcript", "transcript_source", "card_json", "keep", "topic", "chapters",
+    "duration", "transcript", "transcript_source", "card_json", "keep", "topic", "chapters", "default_topic",
 )
 
 SCHEMA = """
@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS videos (
     keep INTEGER,
     topic TEXT,
     chapters TEXT,
+    default_topic TEXT,
     added_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -55,7 +56,10 @@ CREATE INDEX IF NOT EXISTS videos_batch ON videos(batch, status);
 """
 
 # Columns added after the first release, for databases created before them.
-ADDED_COLUMNS = {"chapters": "TEXT"}  # YouTube chapters, JSON [{"start": s, "title": t}]
+ADDED_COLUMNS = {
+    "chapters": "TEXT",  # YouTube chapters, JSON [{"start": s, "title": t}]
+    "default_topic": "TEXT",  # `add --topic`: the topic Claude files the card under unless unrelated
+}
 
 
 def now() -> str:
@@ -84,14 +88,15 @@ def get(conn: sqlite3.Connection, key: str) -> dict | None:
 
 
 def add(conn: sqlite3.Connection, ref: VideoRef, batch: str, source: str | None = None,
-        saved_at: str | None = None) -> bool:
-    """Queue a video. Returns False if the key is already known (first batch wins)."""
+        saved_at: str | None = None, default_topic: str | None = None) -> bool:
+    """Queue a video. Returns False if the key is already known (first batch wins, and so do its
+    source and default topic)."""
     seq = conn.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM videos").fetchone()[0]
     ts = now()
     cur = conn.execute(
         "INSERT OR IGNORE INTO videos (key, seq, platform, url, batch, source, saved_at, status,"
-        " added_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
-        (ref.key, seq, ref.platform, ref.url, batch, source, saved_at, ts, ts),
+        " default_topic, added_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)",
+        (ref.key, seq, ref.platform, ref.url, batch, source, saved_at, default_topic, ts, ts),
     )
     conn.commit()
     return cur.rowcount == 1

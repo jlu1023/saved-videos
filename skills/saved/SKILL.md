@@ -30,6 +30,8 @@ Flow: collect links into a batch -> `run` (download, transcript, card) -> the us
 
 Batch names: short kebab-case names from the source, for example `tiktok-recipes`, `insta-travel`, `yt-watch-later`.
 
+Default topic: when the user says a collection belongs to one topic ("these are all philosophy", "start a Philosophy topic from this"), add `--topic <Topic>` to the `SV add` command. Claude then files every card in that batch under it unless a post is clearly unrelated. It only applies to links not already queued.
+
 ## Setup
 
 1. **Check the tools.** Python 3.11 or newer (`py -3.12 --version` on Windows, `python3 --version` elsewhere), `ffmpeg -version`, `node --version` (22 or newer, needed for YouTube), and `claude --version` (Claude Code, logged in). Report anything missing with the install hint from `README.md`; do not install system packages without asking.

@@ -145,7 +145,7 @@ Run every command as `python -m saved_videos <command>` with the venv's Python
 
 | Command | Does |
 |---|---|
-| `add --batch NAME URL...` | queue links (`--file links.txt` for a list, `--source chrome` to label them) |
+| `add --batch NAME URL...` | queue links (`--file links.txt` for a list, `--source chrome` to label them, `--topic NAME` for a default topic) |
 | `add --batch NAME --playlist URL` | queue a public TikTok collection, or a public or unlisted YouTube playlist |
 | `import PATH [--batch NAME]` | read a TikTok or Instagram data export, or a Google Takeout of YouTube playlists (zip, folder or file) |
 | `run [--batch NAME] [--limit N] [--platform tiktok\|instagram\|youtube] [--model M]` | fetch, extract and card everything queued; safe to stop and rerun |
@@ -170,6 +170,12 @@ Claude: keep (clear recipe with quantities)
 
 Failed items are listed under `## Couldn't fetch` with the reason. Topics offered to Claude are
 the folders already in `topics_dir` plus `extra_topics`; otherwise Claude picks a short one.
+
+**A default topic for a batch.** `add --batch NAME --file links.txt --topic Philosophy` stores
+`Philosophy` with each new item, and the card step asks Claude to file every one of them under it
+unless a post is clearly unrelated (then Claude picks a topic as usual). It is a good way to start
+a new topic from one collection. The name is kept as you typed it, or spelt like an existing
+topic folder with the same letters; items already queued in an earlier batch keep their own.
 
 ### Ways in
 

@@ -253,6 +253,33 @@ def test_short_link_to_a_photo_post_is_rekeyed_to_the_photo_url(env):
     assert row["url"] == "https://www.tiktok.com/@u/photo/7888888888888888888"
 
 
+def test_add_with_a_default_topic(env, capsys):
+    cfg, conn = env
+    conn.close()
+    (cfg.topics_root / "Philosophy").mkdir(parents=True)  # an existing topic folder: its spelling wins
+    base = ["--output-dir", str(cfg.output_dir), "--data", str(cfg.data)]
+    links = cfg.data / "links.txt"
+    links.write_text("https://www.tiktok.com/@a/photo/1\nhttps://www.tiktok.com/@a/video/2\n", encoding="utf-8")
+    assert cli.main(base + ["add", "--batch", "phil", "--file", str(links), "--topic", "philosophy"]) == 0
+    assert cli.main(base + ["add", "--batch", "other", "https://www.tiktok.com/@a/video/3"]) == 0
+    assert "Queued 2 new in batch 'phil', default topic Philosophy." in capsys.readouterr().out
+    conn = store.connect(cfg.db_path)
+    try:
+        assert [r["default_topic"] for r in store.rows(conn)] == ["Philosophy", "Philosophy", None]
+        seen = []
+
+        def carder(row, topics, frames, model, claude_cmd=None, cwd=None):
+            seen.append((row["key"], row["default_topic"]))
+            return fake_carder()(row, topics, frames, model, claude_cmd, cwd)
+
+        run(conn, cfg, [], carder=carder)
+        assert seen == [("tiktok:1", "Philosophy"), ("tiktok:2", "Philosophy"), ("tiktok:3", None)]
+    finally:
+        conn.close()
+    with pytest.raises(SystemExit):
+        cli.main(base + ["add", "--batch", "phil", "--topic", "  ", "https://www.tiktok.com/@a/video/4"])
+
+
 # ---------- YouTube ----------
 
 def yt_fetcher(fail=None, calls=None, chapters=None):

@@ -39,18 +39,28 @@ def _setup_logging(cfg: config.Config) -> None:
 
 # ---------- add / import ----------
 
-def _queue(conn, refs, batch, source) -> tuple[int, int]:
+def _queue(conn, refs, batch, source, default_topic=None) -> tuple[int, int]:
     new = known = 0
     for ref in refs:
-        if store.add(conn, ref, batch=batch, source=source):
+        if store.add(conn, ref, batch=batch, source=source, default_topic=default_topic):
             new += 1
         else:
             known += 1
     return new, known
 
 
+def _default_topic(cfg, name: str | None) -> str | None:
+    """`add --topic`, spelt like an existing topic folder when one matches."""
+    if name is None:
+        return None
+    if not name.strip():
+        raise SystemExit("--topic needs a name, for example --topic Philosophy")
+    return card.normalise_topic(name, config.topics(cfg), title_case=False)
+
+
 def cmd_add(conn, cfg, args, echo=print) -> int:
     batch = _batch(args.batch)
+    topic = _default_topic(cfg, getattr(args, "topic", None))
     refs: list[ids.VideoRef] = []
     unknown: list[str] = []
     for u in args.urls:
@@ -82,8 +92,8 @@ def cmd_add(conn, cfg, args, echo=print) -> int:
     if not refs and not unknown:
         echo("Nothing to add: give URLs, --file or --playlist.")
         return 1
-    new, known = _queue(conn, refs, batch, source or "manual")
-    echo(f"Queued {new} new in batch '{batch}'.")
+    new, known = _queue(conn, refs, batch, source or "manual", topic)
+    echo(f"Queued {new} new in batch '{batch}'" + (f", default topic {topic}." if topic else "."))
     if known:
         echo(f"{known} already known (the first batch keeps them).")
     if unknown:
@@ -342,6 +352,8 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--file", help="text file of links, one per line")
     a.add_argument("--source", help="label for where the links came from, e.g. chrome")
     a.add_argument("--playlist", help="public TikTok collection, or public or unlisted YouTube playlist URL")
+    a.add_argument("--topic", help="file these under this topic unless a post is clearly unrelated"
+                                   " (stored per item and given to Claude as the preferred topic)")
     a.set_defaults(func=cmd_add)
 
     i = sub.add_parser("import", help="read a TikTok or Instagram data export (JSON) or a YouTube Takeout")

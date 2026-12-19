@@ -79,7 +79,7 @@ wrong types are errors with a readable message. Tests never read a real `config.
 
 | Command | Does |
 |---|---|
-| `add --batch NAME (URL... or --file F) [--source chrome]` | queue links |
+| `add --batch NAME (URL... or --file F) [--source chrome] [--topic NAME]` | queue links; `--topic` stores a default topic with each new item |
 | `add --batch NAME --playlist URL` | queue a public TikTok collection, or a public or unlisted YouTube playlist, via yt-dlp flat extraction |
 | `import PATH [--batch NAME]` | read a TikTok or Instagram export, or a Google Takeout of YouTube playlists (zip, folder or file); default batch names like `tiktok-favourites`, `tiktok-likes`, `instagram-saved`, `instagram-liked`, `youtube-playlists`, `youtube-watch-later`, `youtube-liked` |
 | `run [--batch NAME] [--limit N] [--platform tiktok/instagram/youtube] [--model M]` | fetch, extract, card every queued item, resumable; re-renders the batch note after each card so review can start while it runs |
@@ -104,7 +104,9 @@ wrong types are errors with a readable message. Tests never read a real `config.
 - **store**: SQLite `data/state.db`, one row per video: key, platform, url, batch, source, saved_at,
   status (queued, fetched, extracted, carded, failed, filed, dropped), error, caption, uploader,
   duration, transcript, transcript_source (subtitles, whisper, frames, images, caption-only), card_json,
-  keep, topic, chapters, timestamps. Only forward moves (plus retry); every step is idempotent.
+  keep, topic, chapters, default_topic (from `add --topic`), timestamps. Columns added after the
+  first release (chapters, default_topic) are added to older databases on connect. Only forward
+  moves (plus retry); every step is idempotent.
 - **fetch**: yt-dlp as a library. Small format (about 540p or below). Subtitles incl. auto
   subtitles. Keeps caption/description, uploader, duration. Pacing: TikTok 3-6 s random between
   items; Instagram 20-40 s, logged out (see "Instagram" below). Classifies errors (removed, private,
@@ -117,9 +119,11 @@ wrong types are errors with a readable message. Tests never read a real `config.
 - **card**: one `claude -p` call per video, `--json-schema` for `title` (60 chars max), `topic`,
   `summary` (3 sentences max), `details` (concrete items: quantities, steps, names, addresses,
   prices, products, links mentioned), `keep` (bool), `reason` (12 words max), `language`. Prompt
-  rules: use only the transcript, caption and frames given; never invent details; mark
-  misheard-looking proper nouns with `(?)`; pick an existing topic when one fits, otherwise one
-  short Title Case topic; British English; no em dashes. Flags: `--output-format json`,
+  rules: use only the transcript, caption, frames and images given; never invent details; mark
+  misheard-looking proper nouns with `(?)`; with a default topic (`add --topic X`), file under X
+  unless the post is clearly unrelated, and only then (or with no default topic) pick an existing
+  topic when one fits, otherwise one short Title Case topic (a typed default topic keeps its
+  spelling); British English; no em dashes. Flags: `--output-format json`,
   `--system-prompt` (short), `--setting-sources ""`, `--strict-mcp-config`,
   `--disable-slash-commands`, `--no-session-persistence`, and `--tools ""`; frames (or a photo
   post's images) reach Claude by allowing only the Read tool with `--add-dir` on that item's

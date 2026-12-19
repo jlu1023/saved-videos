@@ -92,6 +92,16 @@ def test_round_trip_preserves_edits(env):
     assert store.get(conn, "instagram:CRaaa111")["topic"] == "Art"
 
 
+def test_rerender_keeps_a_typed_topic_spelling(env):
+    # A topic from `add --topic iOS tips` survives re-renders untouched (no "IOS Tips").
+    cfg, conn = env
+    store.update(conn, "instagram:CRaaa111", topic="iOS tips")
+    render.write_batch_note(conn, cfg, "b1")
+    render.write_batch_note(conn, cfg, "b1")
+    assert store.get(conn, "instagram:CRaaa111")["topic"] == "iOS tips"
+    assert "topic:: iOS tips" in cfg.batch_note("b1").read_text(encoding="utf-8")
+
+
 def test_parse_note_tolerates_noise():
     text = (
         "# heading\n"

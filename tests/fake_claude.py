@@ -23,6 +23,8 @@ card = {
 }
 if n_details:
     card["details"] = [f"point {i}" for i in range(1, n_details + 1)]
+if os.environ.get("FAKE_CLAUDE_TOPIC"):
+    card["topic"] = os.environ["FAKE_CLAUDE_TOPIC"]
 if mode == "valid":
     out = {"type": "result", "is_error": False, "result": "", "structured_output": card, "usage": usage}
 elif mode == "fenced":

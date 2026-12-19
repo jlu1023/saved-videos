@@ -217,3 +217,32 @@ def test_normal_transcript_is_not_marked_cut(run):
     res, call = run("valid", row=YT_ROW)
     assert "cut" not in res.card
     assert "was cut" not in call["prompt"]
+
+
+def test_default_topic_is_the_preferred_topic(run, monkeypatch):
+    # add --topic: Claude is told to file under it unless the post is clearly unrelated, and its
+    # answer is spelt the way the user typed the topic.
+    monkeypatch.setenv("FAKE_CLAUDE_TOPIC", "IOS TIPS")
+    res, call = run("valid", row=dict(ROW, default_topic="iOS tips"))
+    p = call["prompt"]
+    assert "topic: iOS tips, which the viewer chose for this post, unless the post is clearly unrelated" in p
+    assert "Only if it is: pick one of these existing topics when one fits: Cooking, MMA, Travel." in p
+    assert res.card["topic"] == "iOS tips"
+
+
+def test_without_a_default_topic_the_rule_is_unchanged(run):
+    _, call = run("valid")
+    assert "which the viewer chose" not in call["prompt"]
+    assert "topic: pick one of these existing topics when one fits: Cooking, MMA, Travel." in call["prompt"]
+
+
+def test_claude_can_still_choose_another_topic(run):
+    res, _ = run("valid", row=dict(ROW, default_topic="Philosophy"))
+    assert res.card["topic"] == "Cooking"  # clearly unrelated: Claude's own choice stands
+
+
+def test_normalise_topic_keeps_a_typed_name():
+    assert card.normalise_topic("  iOS   tips ", [], title_case=False) == "iOS tips"
+    assert card.normalise_topic("philosophy", ["Philosophy"], title_case=False) == "Philosophy"
+    assert card.normalise_topic("Ethics/Meta", [], title_case=False) == "Ethics"
+    assert card.normalise_topic("ios tips", []) == "Ios Tips"
