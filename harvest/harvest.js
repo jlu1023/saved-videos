@@ -18,9 +18,11 @@
 //
 //   1. Run this whole file once. It returns straight away and keeps scrolling in the background.
 //   2. window.__svStatus()  ->  "running: 120 links after 14 rounds"  ...  "done: 213 links ..."
-//   3. window.__svChunk(0), window.__svChunk(1), ...  ->  newline-joined URLs after a
-//      "# chunk 1 of 5, 213 links" line, each whole string under 950 characters. Save them all
-//      to one text file and run:
+//   3. Either window.__svSave(): your browser downloads every link as links.txt (no extension
+//      or clipboard permission needed). Or, for Claude in Chrome and other tools that read
+//      return values: window.__svChunk(0), window.__svChunk(1), ...  ->  newline-joined URLs
+//      after a "# chunk 1 of 5, 213 links" line, each whole string under 950 characters; save
+//      them all to one text file. Then run:
 //      python -m saved_videos add --batch NAME --file links.txt --source chrome
 //
 // Optional: window.__svStart({pause: 2500, bottomWait: 5000}) restarts with longer waits (slow
@@ -175,8 +177,28 @@
     return `# chunk ${i + 1} of ${chunks.length}, ${urls.length} links\n${chunks[i]}`;
   };
 
+  // Download every link as links.txt, one per line, through a temporary <a download> link.
+  window.__svSave = (name = "links.txt") => {
+    const urls = [...window.__sv];
+    const blob = new Blob([urls.join("\n") + "\n"], { type: "text/plain" });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = name;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 10000);
+    const note = state.done ? "" : " (still scrolling: run it again when __svStatus() says done)";
+    return `saved-videos: ${urls.length} links saved as ${name} in your downloads folder${note}.`;
+  };
+
   window.__svStart = (opts = {}) => { run(opts); return window.__svStatus(); };
 
   run(window.__svOptions || {});
-  return `saved-videos: scrolling ${site}; ${window.__sv.size} links so far. Check window.__svStatus().`;
+  const hint = `saved-videos: scrolling ${site}; ${window.__sv.size} links so far. When __svStatus() says done,`
+    + " run __svSave() to download links.txt.";
+  if (typeof console !== "undefined") console.log(hint);
+  return hint;
 })();

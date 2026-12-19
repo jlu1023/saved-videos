@@ -165,20 +165,29 @@ Claude: keep (clear recipe with quantities)
 Failed items are listed under `## Couldn't fetch` with the reason. Topics offered to Claude are
 the folders already in `topics_dir` plus `extra_topics`; otherwise Claude picks a short one.
 
-### Getting the links
+### Ways in
 
-**From a collection page (main path).** Open the TikTok collection or Favourites page, the
-Instagram Saved page or a saved collection, or a YouTube playlist page (Watch Later is
+Three ways to get the links, side by side:
+
+| | (1) Claude in Chrome | (2) Your browser console | (3) Data export or Takeout |
+|---|---|---|---|
+| **Needs** | Claude Code with Claude in Chrome | any desktop browser | a download from the platform (can take days) |
+| **You do** | ask `/saved-videos:saved collect <page URL>` | open the page, paste `harvest/harvest.js` into the console (F12), wait for `window.__svStatus()` to say `done`, then run `window.__svSave()` | request the export in JSON (see below) |
+| **The tool does** | runs `harvest.js` in the page, reads the links with `window.__svChunk(0)`, `(1)`, ... and queues them | your browser downloads `links.txt`; then `add --batch NAME --file links.txt --source chrome` | `import <zip>` |
+| **Covers** | collections, Favourites, profiles, Saved, playlists including Watch Later and Liked | the same | TikTok and Instagram saves **and likes**, YouTube playlists |
+
+**The harvest (ways 1 and 2).** Open the TikTok collection or Favourites page, the Instagram Saved
+page or a saved collection, or a YouTube playlist page (Watch Later is
 `youtube.com/playlist?list=WL`, Liked videos is `youtube.com/playlist?list=LL`) in your own
-logged-in browser, then run `harvest/harvest.js` in the page (the browser console, or Claude in
-Chrome's JavaScript tool). It scrolls to the end by itself, waiting about 3 seconds at the bottom
-for more posts to load, then makes one slow pass from the top to the bottom, because Instagram's
-grid unloads rows it has scrolled past. On TikTok it reads only the collection or profile grid
-(the notifications panel in the header holds video links too) and collects photo posts as well
-as videos. Check progress with `window.__svStatus()`, then read the links with
-`window.__svChunk(0)`, `window.__svChunk(1)` and so on (each under 950 characters, so a browser
-tool that cuts text at 1000 characters gets all of it). Save them into one text file and run
-`add --batch NAME --file links.txt --source chrome`.
+logged-in browser and run `harvest/harvest.js` in it (Chrome's console may ask you to type
+`allow pasting` first). It prints a one-line hint, then scrolls to
+the end by itself, waiting about 3 seconds at the bottom for more posts to load, and makes one slow
+pass from the top to the bottom, because Instagram's grid unloads rows it has scrolled past. On
+TikTok it reads only the collection or profile grid (the notifications panel in the header holds
+video links too) and collects photo posts as well as videos. `window.__svSave()` downloads every
+link as `links.txt`, one per line, with no extension or clipboard permission needed.
+`window.__svChunk(0)`, `window.__svChunk(1)` and so on return the same links in pieces under 950
+characters each, for tools such as Claude in Chrome that cut longer text at 1000 characters.
 
 **A public or unlisted YouTube playlist** needs no browser:
 `add --batch NAME --playlist "https://www.youtube.com/playlist?list=..."`. Watch Later and Liked

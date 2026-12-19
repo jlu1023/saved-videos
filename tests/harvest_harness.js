@@ -107,9 +107,23 @@ function page(site, o) {
       return [...extras(), ...gridAnchors()];
     },
   };
+  // Just enough of Blob, URL.createObjectURL and <a download> for __svSave().
+  const saved = [];
+  const logs = [];
+  class FakeURL extends URL {
+    static createObjectURL(blob) { saved.push({ blob }); return `blob:fake/${saved.length}`; }
+    static revokeObjectURL(href) { saved.find((x) => x.href === href).revoked = true; }
+  }
+  document.body = { appendChild: (el) => { el.attached = true; } };
+  document.createElement = (tag) => ({ tag, style: {}, click() {
+    assert.ok(this.attached, "link clicked before it was added to the page");
+    Object.assign(saved[saved.length - 1], { href: this.href, download: this.download });
+  }, remove() { this.attached = false; } });
   const host = HOSTS[site];
   const ctx = {
-    URL,
+    URL: FakeURL,
+    Blob: class { constructor(parts, opts) { this.text = parts.join(""); this.type = opts.type; } },
+    console: { log: (m) => logs.push(m) },
     location: { hostname: host, origin: `https://${host}` },
     document,
     getComputedStyle: () => ({ overflowY: "visible" }),
@@ -117,17 +131,25 @@ function page(site, o) {
   };
   ctx.window = ctx;
   ctx.window.innerHeight = opt.view;
-  return { ctx, time };
+  return { ctx, time, saved, logs };
 }
 
 async function check(name, site, o, expect, options) {
-  const { ctx, time } = page(site, o);
+  const { ctx, time, saved, logs } = page(site, o);
   if (options) ctx.__svOptions = options;
   vm.createContext(ctx);
   const msg = vm.runInContext(code, ctx);
   assert.match(msg, /scrolling/, name);
+  assert.match(logs[0], /run __svSave\(\) to download links\.txt/, name); // the start hint
   await time.until(() => ctx.window.__svState.done);
   const got = [...ctx.window.__sv];
+  // __svSave(): one links.txt download with every link, one per line, for people without Claude.
+  assert.match(ctx.window.__svSave(), new RegExp(`^saved-videos: ${expect.total} links saved as links\\.txt`), name);
+  assert.strictEqual(saved.length, 1, name);
+  assert.strictEqual(saved[0].download, "links.txt", name);
+  assert.strictEqual(saved[0].blob.type, "text/plain", name);
+  assert.deepStrictEqual(saved[0].blob.text.trimEnd().split("\n"), got, name);
+  await time.until(() => saved[0].revoked);
   assert.strictEqual(got.length, expect.total, `${name}: collected ${got.length} of ${expect.total}`);
   assert.match(ctx.window.__svStatus(), new RegExp(`^done: ${expect.total} links`), name);
   const seen = [];

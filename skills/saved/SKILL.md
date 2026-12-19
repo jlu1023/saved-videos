@@ -19,7 +19,7 @@ Flow: collect links into a batch -> `run` (download, transcript, card) -> the us
 | Request | Do |
 |---|---|
 | `setup` | the setup steps below |
-| `collect <url> [batch]` | the Chrome harvest below, then `SV add --batch <batch> --file <links file> --source chrome` |
+| `collect <url> [batch]` | the Chrome harvest below, then `SV add --batch <batch> --file <links file> --source chrome`. Without Claude in Chrome, the user can paste `harvest/harvest.js` into their browser console and run `window.__svSave()`, which downloads `links.txt` |
 | `import <path>` | `SV import <path>`: a TikTok or Instagram data export (JSON), or a Google Takeout of YouTube playlists (CSV); zip, folder or file |
 | `playlist <url> [batch]` | a public or unlisted YouTube playlist, or a public TikTok collection: `SV add --batch <batch> --playlist <url>`. Watch Later and Liked videos are private: use `collect` |
 | `run [batch]` | `SV run [--batch <batch>]` as a BACKGROUND command (hundreds of videos take hours); report `SV status` when asked |
